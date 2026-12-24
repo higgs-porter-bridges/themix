@@ -19,6 +19,7 @@ let
       inherit lib pkgs;
       theme = resolvedTheme;
       cfg = cfg.targets.${name};
+      hasOption = path: lib.hasAttrByPath path options;
     }
   ) targets;
 

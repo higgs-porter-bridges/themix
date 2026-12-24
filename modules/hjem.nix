@@ -20,6 +20,7 @@ let
       inherit lib pkgs;
       theme = resolvedTheme;
       cfg = cfg.targets.${name};
+      hasOption = _: false;
     }
   ) targets;
 in

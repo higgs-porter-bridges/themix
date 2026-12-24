@@ -94,6 +94,8 @@ let
 
       # Semantic defaults layered beneath user-supplied colors (user keys always win).
       semanticDefaults = {
+        bg0 = baseFallbackBg;
+        fg0 = baseFallbackFg;
         background = baseFallbackBg;
         foreground = baseFallbackFg;
         surface = normalizedInput.bg2 or baseFallbackBg;
@@ -104,6 +106,8 @@ let
         selection = normalizedInput.sel0 or (normalizedInput.bg2 or brightColorMap.black);
         accent = ansiColorMap.blue;
         cursor = baseFallbackFg;
+        orange = ansiColorMap.yellow;
+        pink = ansiColorMap.magenta;
       };
 
       resolvedColors = semanticDefaults // ansiColorMap // normalizedInput;

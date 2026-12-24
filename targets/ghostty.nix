@@ -47,6 +47,7 @@
       pkgs,
       theme,
       cfg,
+      ...
     }:
     let
       kvFmt = pkgs.formats.keyValue {
@@ -67,15 +68,19 @@
         palette = lib.imap0 (i: color: "${toString i}=${color}") theme.ansi16;
       };
 
+      applyFonts = cfg.applyFonts or true;
+      applyOpacity = cfg.applyOpacity or true;
+      autoInclude = (cfg.hjem or { }).autoInclude or true;
+
       settings =
         colorSettings
-        // lib.optionalAttrs (cfg.applyFonts && (mono.name or null) != null) {
+        // lib.optionalAttrs (applyFonts && (mono.name or null) != null) {
           font-family = mono.name;
         }
-        // lib.optionalAttrs (cfg.applyFonts && (mono.size or null) != null) {
+        // lib.optionalAttrs (applyFonts && (mono.size or null) != null) {
           font-size = mono.size;
         }
-        // lib.optionalAttrs (cfg.applyOpacity && termOpacity != null) {
+        // lib.optionalAttrs (applyOpacity && termOpacity != null) {
           background-opacity = termOpacity;
         };
 
@@ -107,7 +112,7 @@
             "ghostty/themes/themix".source = themeFile;
             "ghostty/themix.conf".source = configFile;
           }
-          (lib.mkIf cfg.hjem.autoInclude {
+          (lib.mkIf autoInclude {
             "ghostty/config".text = lib.mkBefore "config-file = ?themix.conf";
           })
         ];

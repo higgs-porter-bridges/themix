@@ -38,9 +38,6 @@ let
           defaultCfg = {
             enable = true;
             mode = target.defaultMode;
-            applyFonts = true;
-            applyOpacity = true;
-            hjem.autoInclude = true;
           };
           cfg = lib.recursiveUpdate defaultCfg userCfg;
         in
@@ -51,6 +48,7 @@ let
             theme
             cfg
             ;
+          hasOption = _: false;
         };
     in
     theme
