@@ -36,7 +36,7 @@
       kdlFile = pkgs.writeText "themix-niri.kdl" kdlText;
 
       wrapperModule = lib.optionalAttrs hasCursor {
-        settings.cursor = lib.mkDefault cursorSettings;
+        settings.cursor = cursorSettings;
       };
     in
     {
