@@ -1,9 +1,11 @@
 {
   modes = [
+    "both"
     "hjem"
+    "nixos"
     "none"
   ];
-  defaultMode = "hjem";
+  defaultMode = "both";
 
   options =
     {
@@ -20,13 +22,37 @@
         description = "Generate palette CSS overrides for GTK 3 and GTK 4.";
       };
 
+      themeName = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = defaults.themeName or null;
+        description = "Optional `gtk-theme-name` (e.g. `\"adw-gtk3-dark\"` or `\"Adwaita\"`).";
+      };
+
+      dconf = lib.mkOption {
+        type = lib.types.bool;
+        default = defaults.dconf or true;
+        description = ''
+          Configure `org/gnome/desktop/interface.color-scheme` via NixOS `programs.dconf`
+          so GTK 4 / libadwaita apps respect dark/light polarity out of the box.
+        '';
+      };
+
       hjem = {
         autoInclude = lib.mkOption {
-          type = lib.types.bool;
-          default = defaultHjem.autoInclude or true;
+          type = lib.types.nullOr lib.types.bool;
+          default = defaultHjem.autoInclude or null;
           description = ''
-            Prepend `@import url("themix.css");` to `gtk-{3,4}.0/gtk.css` when `applyCss` is enabled.
-            Disable if you manage `gtk.css` via `.source` and import `themix.css` yourself.
+            Override `themix.hjem.autoInclude` for GTK. When true, prepends
+            `@import url("themix.css");` to `gtk-{3,4}.0/gtk.css`.
+          '';
+        };
+
+        manageSettings = lib.mkOption {
+          type = lib.types.bool;
+          default = defaultHjem.manageSettings or true;
+          description = ''
+            Write `gtk-{3,4}.0/settings.ini` with `lib.mkDefault` in Hjem mode.
+            Disable if you manage `settings.ini` outside Nix or via a conflicting tool.
           '';
         };
       };
@@ -38,6 +64,7 @@
       pkgs,
       theme,
       cfg,
+      hjemAutoInclude ? false,
       ...
     }:
     let
@@ -46,7 +73,12 @@
       sans = theme.fonts.sansSerif or { };
       cursor = theme.cursor or { };
       applyCss = cfg.applyCss or true;
-      autoInclude = (cfg.hjem or { }).autoInclude or true;
+      themeName = cfg.themeName or null;
+      enableDconf = cfg.dconf or true;
+      cfgHjem = cfg.hjem or { };
+      autoInclude =
+        if (cfgHjem.autoInclude or null) != null then cfgHjem.autoInclude else hjemAutoInclude;
+      manageSettings = cfgHjem.manageSettings or true;
 
       fontName =
         if (sans.name or null) != null then
@@ -57,6 +89,9 @@
       settings = {
         gtk-application-prefer-dark-theme = theme.isDark;
       }
+      // lib.optionalAttrs (themeName != null) {
+        gtk-theme-name = themeName;
+      }
       // lib.optionalAttrs ((cursor.name or null) != null) {
         gtk-cursor-theme-name = cursor.name;
       }
@@ -65,6 +100,13 @@
       }
       // lib.optionalAttrs (fontName != null) {
         gtk-font-name = fontName;
+      };
+
+      dconfSettings = {
+        color-scheme = if theme.isDark then "prefer-dark" else "prefer-light";
+      }
+      // lib.optionalAttrs (themeName != null) {
+        gtk-theme = themeName;
       };
 
       css = ''
@@ -115,20 +157,30 @@
       output = {
         inherit
           settings
+          dconfSettings
           css
           settingsFile
           cssFile
           ;
       };
 
-      nixos = { };
+      nixos = lib.mkIf ((cfg.mode == "both" || cfg.mode == "nixos") && enableDconf) {
+        programs.dconf = {
+          enable = lib.mkDefault true;
+          profiles.user.databases = lib.mkBefore [
+            {
+              settings."org/gnome/desktop/interface" = dconfSettings;
+            }
+          ];
+        };
+      };
 
-      hjem = lib.mkIf (cfg.mode == "hjem") {
+      hjem = lib.mkIf (cfg.mode == "both" || cfg.mode == "hjem") {
         xdg.config.files = lib.mkMerge [
-          {
+          (lib.mkIf manageSettings {
             "gtk-3.0/settings.ini".source = lib.mkDefault settingsFile;
             "gtk-4.0/settings.ini".source = lib.mkDefault settingsFile;
-          }
+          })
           (lib.mkIf applyCss {
             "gtk-3.0/themix.css".source = cssFile;
             "gtk-4.0/themix.css".source = cssFile;

@@ -4,6 +4,7 @@
     "none"
   ];
   defaultMode = "nixos";
+  requiresFonts = true;
 
   generate =
     {

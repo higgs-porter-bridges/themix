@@ -5,6 +5,7 @@
     "none"
   ];
   defaultMode = "hjem";
+  isApp = true;
 
   options =
     {
@@ -17,11 +18,11 @@
     {
       hjem = {
         autoInclude = lib.mkOption {
-          type = lib.types.bool;
-          default = defaultHjem.autoInclude or true;
+          type = lib.types.nullOr lib.types.bool;
+          default = defaultHjem.autoInclude or null;
           description = ''
-            Prepend `include=~~/themix.conf` to `xdg.config.files."mpv/mpv.conf".text`
-            when `mode = "hjem"`. Disable if you manage `mpv.conf` via `.source`.
+            Override `themix.hjem.autoInclude` for mpv. When true, prepends
+            `include=~~/themix.conf` to `xdg.config.files."mpv/mpv.conf".text`.
           '';
         };
       };
@@ -33,11 +34,13 @@
       pkgs,
       theme,
       cfg,
+      hjemAutoInclude ? false,
       ...
     }:
     let
       c = theme.colors;
-      autoInclude = (cfg.hjem or { }).autoInclude or true;
+      cfgAutoInclude = (cfg.hjem or { }).autoInclude or null;
+      autoInclude = if cfgAutoInclude != null then cfgAutoInclude else hjemAutoInclude;
 
       settings = {
         osd-back-color = ''"${c.background}"'';
@@ -63,7 +66,7 @@
           ;
       };
 
-      wrapperModule = if cfg.mode == "wrapper" then wrapperModule else null;
+      inherit wrapperModule;
 
       nixos = { };
 

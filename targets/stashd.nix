@@ -4,6 +4,11 @@
     "none"
   ];
   defaultMode = "nixos";
+  autoEnableIf = [
+    "services"
+    "stashd"
+    "enable"
+  ];
 
   generate =
     {

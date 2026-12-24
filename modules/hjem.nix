@@ -20,9 +20,16 @@ let
       inherit lib pkgs;
       theme = resolvedTheme;
       cfg = cfg.targets.${name};
+      hjemAutoInclude = cfg.hjem.autoInclude;
       hasOption = _: false;
     }
   ) targets;
+
+  activeWrapperModules = lib.mapAttrs (_: g: g.wrapperModule) (
+    lib.filterAttrs (
+      name: g: cfg.enable && cfg.targets.${name}.enable && (g.wrapperModule or null) != null
+    ) evaluatedTargets
+  );
 in
 {
   _class = "hjem";
@@ -37,7 +44,14 @@ in
       {
         themix = {
           resolved = resolvedTheme;
+          wrapperModules = activeWrapperModules;
           targets = lib.mapAttrs (_: g: { output = g.output; }) evaluatedTargets;
+        };
+      }
+      {
+        themix.targets = core.mkTargetDefaults {
+          inherit cfg targets osDefaults;
+          isRoot = false;
         };
       }
     ]

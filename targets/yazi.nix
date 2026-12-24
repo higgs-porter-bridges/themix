@@ -5,6 +5,7 @@
     "none"
   ];
   defaultMode = "hjem";
+  isApp = true;
 
   generate =
     {
@@ -249,7 +250,7 @@
       themeFile = tomlFmt.generate "themix-yazi-theme.toml" settings;
 
       wrapperModule = {
-        theme = lib.mapAttrs (_: section: lib.mapAttrs (_: lib.mkDefault) section) settings;
+        theme = lib.mapAttrsRecursive (_: lib.mkDefault) settings;
       };
     in
     {
@@ -261,7 +262,7 @@
           ;
       };
 
-      wrapperModule = if cfg.mode == "wrapper" then wrapperModule else null;
+      inherit wrapperModule;
 
       nixos = { };
 

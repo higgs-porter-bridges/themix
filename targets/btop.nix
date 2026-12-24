@@ -5,6 +5,7 @@
     "none"
   ];
   defaultMode = "hjem";
+  isApp = true;
 
   options =
     {
@@ -23,11 +24,13 @@
 
       hjem = {
         autoInclude = lib.mkOption {
-          type = lib.types.bool;
-          default = defaultHjem.autoInclude or true;
+          type = lib.types.nullOr lib.types.bool;
+          default = defaultHjem.autoInclude or null;
           description = ''
-            Prepend `color_theme = "themix"` to `xdg.config.files."btop/btop.conf".text`
-            when `mode = "hjem"`. Disable if you manage `btop.conf` via `.source`.
+            Override `themix.hjem.autoInclude` for btop. When true, prepends
+            `color_theme = "themix"` to `xdg.config.files."btop/btop.conf".text`.
+            Note: btop writes back to `btop.conf` on exit, so leaving this false
+            (and picking the `themix` theme in btop or using `wrapper` mode) avoids read-only errors.
           '';
         };
       };
@@ -39,13 +42,15 @@
       pkgs,
       theme,
       cfg,
+      hjemAutoInclude ? false,
       ...
     }:
     let
       c = theme.colors;
       b = theme.bright;
       transparent = cfg.transparent or false;
-      autoInclude = (cfg.hjem or { }).autoInclude or true;
+      cfgAutoInclude = (cfg.hjem or { }).autoInclude or null;
+      autoInclude = if cfgAutoInclude != null then cfgAutoInclude else hjemAutoInclude;
 
       entries = {
         main_bg = if transparent then "" else c.background;
@@ -111,7 +116,7 @@
           ;
       };
 
-      wrapperModule = if cfg.mode == "wrapper" then wrapperModule else null;
+      inherit wrapperModule;
 
       nixos = { };
 

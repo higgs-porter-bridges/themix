@@ -4,6 +4,12 @@
     "none"
   ];
   defaultMode = "nixos";
+  autoEnableIf = [
+    "services"
+    "displayManager"
+    "ly"
+    "enable"
+  ];
 
   generate =
     {

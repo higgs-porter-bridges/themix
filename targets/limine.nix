@@ -4,6 +4,12 @@
     "none"
   ];
   defaultMode = "nixos";
+  autoEnableIf = [
+    "boot"
+    "loader"
+    "limine"
+    "enable"
+  ];
 
   generate =
     {

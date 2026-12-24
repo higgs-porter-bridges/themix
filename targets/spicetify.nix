@@ -4,6 +4,11 @@
     "none"
   ];
   defaultMode = "nixos";
+  autoEnableIf = [
+    "programs"
+    "spicetify"
+    "enable"
+  ];
 
   generate =
     {
@@ -47,7 +52,10 @@
           ])
           (
             lib.mkIf (cfg.mode == "nixos") {
-              programs.spicetify.customColorScheme = lib.mapAttrs (_: lib.mkDefault) customColorScheme;
+              programs.spicetify = {
+                colorScheme = lib.mkDefault "custom";
+                customColorScheme = lib.mapAttrs (_: lib.mkDefault) customColorScheme;
+              };
             }
           );
 

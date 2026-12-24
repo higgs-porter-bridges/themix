@@ -5,6 +5,7 @@
     "none"
   ];
   defaultMode = "hjem";
+  isApp = true;
 
   options =
     {
@@ -29,13 +30,13 @@
 
       hjem = {
         autoInclude = lib.mkOption {
-          type = lib.types.bool;
-          default = defaultHjem.autoInclude or true;
+          type = lib.types.nullOr lib.types.bool;
+          default = defaultHjem.autoInclude or null;
           description = ''
-            Prepend `config-file = ?themix.conf` to `xdg.config.files."ghostty/config".text`
-            when `mode = "hjem"`. Merges cleanly if your own `ghostty/config` uses `.text`;
-            disable this if you manage `ghostty/config` via `.source` or `.generator` and
-            add `config-file = ?themix.conf` (or `theme = themix`) there yourself.
+            Override `themix.hjem.autoInclude` for Ghostty. When true, prepends
+            `config-file = ?themix.conf` to `xdg.config.files."ghostty/config".text`.
+            Leave false if you manage `ghostty/config` via `.source`/`.generator` or externally
+            and add `config-file = ?themix.conf` (or `theme = themix`) yourself.
           '';
         };
       };
@@ -47,6 +48,7 @@
       pkgs,
       theme,
       cfg,
+      hjemAutoInclude ? false,
       ...
     }:
     let
@@ -70,7 +72,8 @@
 
       applyFonts = cfg.applyFonts or true;
       applyOpacity = cfg.applyOpacity or true;
-      autoInclude = (cfg.hjem or { }).autoInclude or true;
+      cfgAutoInclude = (cfg.hjem or { }).autoInclude or null;
+      autoInclude = if cfgAutoInclude != null then cfgAutoInclude else hjemAutoInclude;
 
       settings =
         colorSettings
@@ -102,7 +105,7 @@
           ;
       };
 
-      wrapperModule = if cfg.mode == "wrapper" then wrapperModule else null;
+      inherit wrapperModule;
 
       nixos = { };
 

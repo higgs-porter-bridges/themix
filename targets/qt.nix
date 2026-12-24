@@ -7,6 +7,27 @@
   ];
   defaultMode = "both";
 
+  options =
+    {
+      lib,
+      defaults ? { },
+    }:
+    let
+      defaultHjem = defaults.hjem or { };
+    in
+    {
+      hjem = {
+        manageConfig = lib.mkOption {
+          type = lib.types.bool;
+          default = defaultHjem.manageConfig or true;
+          description = ''
+            Write `qt5ct/qt5ct.conf` and `qt6ct/qt6ct.conf` with `lib.mkDefault` in Hjem mode.
+            Disable if you manage `qt5ct.conf`/`qt6ct.conf` yourself and only want the color scheme files.
+          '';
+        };
+      };
+    };
+
   generate =
     {
       lib,
@@ -20,6 +41,7 @@
       r = theme.raw;
       sans = theme.fonts.sansSerif or { };
       mono = theme.fonts.monospace or { };
+      manageConfig = (cfg.hjem or { }).manageConfig or true;
 
       opaque = hex: "#ff${hex}";
       dimmed = hex: "#80${hex}";
@@ -130,12 +152,16 @@
       };
 
       hjem = lib.mkIf (cfg.mode == "both" || cfg.mode == "hjem") {
-        xdg.config.files = {
-          "qt5ct/colors/themix.conf".source = colorSchemeFile;
-          "qt6ct/colors/themix.conf".source = colorSchemeFile;
-          "qt5ct/qt5ct.conf".source = lib.mkDefault qt5ctFile;
-          "qt6ct/qt6ct.conf".source = lib.mkDefault qt6ctFile;
-        };
+        xdg.config.files = lib.mkMerge [
+          {
+            "qt5ct/colors/themix.conf".source = colorSchemeFile;
+            "qt6ct/colors/themix.conf".source = colorSchemeFile;
+          }
+          (lib.mkIf manageConfig {
+            "qt5ct/qt5ct.conf".source = lib.mkDefault qt5ctFile;
+            "qt6ct/qt6ct.conf".source = lib.mkDefault qt6ctFile;
+          })
+        ];
       };
     };
 }

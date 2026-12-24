@@ -13,13 +13,16 @@ let
   cfg = config.themix;
   resolvedTheme = core.resolveFromConfig cfg;
 
+  hasOption = path: lib.hasAttrByPath path options;
+  serviceEnabled = path: hasOption path && (lib.attrByPath path false config);
+
   evaluatedTargets = lib.mapAttrs (
     name: target:
     target.generate {
-      inherit lib pkgs;
+      inherit lib pkgs hasOption;
       theme = resolvedTheme;
       cfg = cfg.targets.${name};
-      hasOption = path: lib.hasAttrByPath path options;
+      hjemAutoInclude = cfg.hjem.autoInclude;
     }
   ) targets;
 
@@ -28,16 +31,17 @@ let
       name: g: cfg.enable && cfg.targets.${name}.enable && (g.wrapperModule or null) != null
     ) evaluatedTargets
   );
+
+  coreOptions = core.mkCoreOptions {
+    inherit targets;
+  };
 in
 {
   _class = "nixos";
 
-  options.themix =
-    (core.mkCoreOptions {
-      inherit targets;
-    })
-    // {
-      hjem.autoImport = lib.mkOption {
+  options.themix = coreOptions // {
+    hjem = coreOptions.hjem // {
+      autoImport = lib.mkOption {
         type = lib.types.bool;
         default = true;
         description = ''
@@ -45,17 +49,8 @@ in
           when Hjem is imported in this NixOS configuration.
         '';
       };
-
-      wrapperModules = lib.mkOption {
-        type = lib.types.attrsOf lib.types.deferredModule;
-        readOnly = true;
-        description = ''
-          Enabled targets' `lassulus/wrappers`-compatible deferred modules,
-          ready to merge (e.g. `local.wrappers = config.themix.wrapperModules;`)
-          or import individually.
-        '';
-      };
     };
+  };
 
   config = lib.mkMerge (
     [
@@ -64,6 +59,12 @@ in
           resolved = resolvedTheme;
           wrapperModules = activeWrapperModules;
           targets = lib.mapAttrs (_: g: { output = g.output; }) evaluatedTargets;
+        };
+      }
+      {
+        themix.targets = core.mkTargetDefaults {
+          inherit cfg targets serviceEnabled;
+          isRoot = true;
         };
       }
     ]
