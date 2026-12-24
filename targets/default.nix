@@ -1,0 +1,3 @@
+{
+  ghostty = import ./ghostty.nix;
+}
