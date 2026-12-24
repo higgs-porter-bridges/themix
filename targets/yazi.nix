@@ -266,10 +266,7 @@
       nixos = { };
 
       hjem = lib.mkIf (cfg.mode == "hjem") {
-        xdg.config.files."yazi/theme.toml" = {
-          generator = tomlFmt.generate "yazi-theme.toml";
-          value = lib.mapAttrs (_: section: lib.mapAttrs (_: lib.mkDefault) section) settings;
-        };
+        xdg.config.files."yazi/theme.toml".source = lib.mkDefault themeFile;
       };
     };
 }

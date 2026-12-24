@@ -37,10 +37,7 @@
       nixos = { };
 
       hjem = lib.mkIf (cfg.mode == "hjem") {
-        xdg.config.files."imv/config" = {
-          generator = iniFmt.generate "imv-config";
-          value.options = lib.mapAttrs (_: lib.mkDefault) options;
-        };
+        xdg.config.files."imv/config".source = lib.mkDefault configFile;
       };
     };
 }

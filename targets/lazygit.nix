@@ -50,10 +50,7 @@
       nixos = { };
 
       hjem = lib.mkIf (cfg.mode == "hjem") {
-        xdg.config.files."lazygit/config.yml" = {
-          generator = yamlFmt.generate "lazygit-config.yml";
-          value.gui.theme = lib.mapAttrs (_: lib.mkDefault) guiTheme;
-        };
+        xdg.config.files."lazygit/config.yml".source = lib.mkDefault configFile;
       };
     };
 }

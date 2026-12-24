@@ -108,10 +108,8 @@
           // lib.optionalAttrs (fixedFont != null) { fixed = fixedFont; };
       };
 
-      mkQtctEntry = name: {
-        generator = iniFmt.generate name;
-        value = lib.mapAttrs (_: section: lib.mapAttrs (_: lib.mkDefault) section) qtctSettings;
-      };
+      qt5ctFile = iniFmt.generate "themix-qt5ct.conf" qtctSettings;
+      qt6ctFile = iniFmt.generate "themix-qt6ct.conf" qtctSettings;
     in
     {
       output = {
@@ -119,6 +117,8 @@
           colorScheme
           colorSchemeFile
           qtctSettings
+          qt5ctFile
+          qt6ctFile
           ;
       };
 
@@ -133,8 +133,8 @@
         xdg.config.files = {
           "qt5ct/colors/themix.conf".source = colorSchemeFile;
           "qt6ct/colors/themix.conf".source = colorSchemeFile;
-          "qt5ct/qt5ct.conf" = mkQtctEntry "qt5ct.conf";
-          "qt6ct/qt6ct.conf" = mkQtctEntry "qt6ct.conf";
+          "qt5ct/qt5ct.conf".source = lib.mkDefault qt5ctFile;
+          "qt6ct/qt6ct.conf".source = lib.mkDefault qt6ctFile;
         };
       };
     };

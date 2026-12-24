@@ -110,11 +110,6 @@
 
       settingsFile = iniFmt.generate "themix-gtk-settings.ini" { Settings = settings; };
       cssFile = pkgs.writeText "themix-gtk.css" css;
-
-      mkSettingsEntry = {
-        generator = iniFmt.generate "gtk-settings.ini";
-        value.Settings = lib.mapAttrs (_: lib.mkDefault) settings;
-      };
     in
     {
       output = {
@@ -131,8 +126,8 @@
       hjem = lib.mkIf (cfg.mode == "hjem") {
         xdg.config.files = lib.mkMerge [
           {
-            "gtk-3.0/settings.ini" = mkSettingsEntry;
-            "gtk-4.0/settings.ini" = mkSettingsEntry;
+            "gtk-3.0/settings.ini".source = lib.mkDefault settingsFile;
+            "gtk-4.0/settings.ini".source = lib.mkDefault settingsFile;
           }
           (lib.mkIf applyCss {
             "gtk-3.0/themix.css".source = cssFile;
