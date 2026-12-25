@@ -6,7 +6,7 @@
 
 let
   pkgs = nixpkgs.legacyPackages.${system};
-  lib = nixpkgs.lib;
+  inherit (nixpkgs) lib;
 
   baseThemeArgs = {
     scheme = "carbonfox";
@@ -27,7 +27,83 @@ let
     opacity.terminal = 0.42;
   };
 
-  # 1. Pure library evaluation: presets, light fallback, Base16, minimal color derivation
+  # Custom target fixtures to test `mkTargetModule` (pluggable user targets)
+  customStashdTarget = {
+    modes = [
+      "nixos"
+      "none"
+    ];
+    defaultMode = "nixos";
+    autoEnableIf = [
+      "services"
+      "mockStashd"
+      "enable"
+    ];
+    generate =
+      {
+        lib,
+        theme,
+        cfg,
+        hasOption ? _: false,
+        ...
+      }:
+      let
+        settings = {
+          theme = theme.polarity;
+          accent_color = theme.colors.accent;
+        };
+      in
+      {
+        output = {
+          inherit settings;
+        };
+        nixos =
+          lib.optionalAttrs
+            (hasOption [
+              "services"
+              "mockStashd"
+            ])
+            (
+              lib.mkIf (cfg.mode == "nixos") {
+                services.mockStashd.accent = lib.mkDefault theme.colors.accent;
+              }
+            );
+        hjem = { };
+      };
+  };
+
+  customIdeTarget = {
+    modes = [
+      "hjem"
+      "none"
+    ];
+    defaultMode = "hjem";
+    autoEnable = false;
+    generate =
+      {
+        lib,
+        pkgs,
+        theme,
+        cfg,
+        ...
+      }:
+      let
+        themeFile = pkgs.writeText "custom-ide.json" (
+          self.lib.renderTemplate theme ''{"name":"{{name}}","bg":"{{background}}","onAccent":"{{on.accent}}"}''
+        );
+      in
+      {
+        output = {
+          inherit themeFile;
+        };
+        nixos = { };
+        hjem = lib.mkIf (cfg.mode == "hjem") {
+          files.".config/custom-ide/themix.json".source = themeFile;
+        };
+      };
+  };
+
+  # 1. Pure library evaluation: presets, light fallback, Base16, YAML file, minimal derivation, templates
   pureDefaultDark = self.lib.mkTheme { inherit pkgs; };
   pureDefaultLight = self.lib.mkTheme {
     inherit pkgs;
@@ -69,32 +145,48 @@ let
       base0F = "f2cdcd";
     };
   };
+  pureBase16YamlFile = self.lib.mkTheme {
+    inherit pkgs;
+    base16File = "${pkgs.base16-schemes}/share/themes/tokyo-night-dark.yaml";
+    colors.accent = "#ff007c";
+  };
+  pureTemplateRendered = self.lib.renderTemplate pureTheme "{{name}}|{{polarity}}|{{background}}|{{raw.accent}}|{{rgb.accent}}|{{on.accent}}";
 
-  # 2. NixOS evaluation with autoEnable = true, defaultAppMode = "wrapper", and service detection
+  # 2. NixOS evaluation with autoEnable = true, defaultAppMode = "wrapper", service detection, and custom targets
   nixosAutoEval = nixpkgs.lib.nixosSystem {
     inherit system;
     modules = [
       self.nixosModules.default
+      (self.lib.mkTargetModule "mockStashd" customStashdTarget)
+      (self.lib.mkTargetModule "customIde" customIdeTarget)
       (
         { lib, ... }:
         {
-          # Stub external spicetify option to verify autoEnableIf + colorScheme = "custom".
-          options.programs.spicetify = {
-            enable = lib.mkEnableOption "spicetify";
-            colorScheme = lib.mkOption {
-              type = lib.types.str;
-              default = "";
+          options = {
+            programs.spicetify = {
+              enable = lib.mkEnableOption "spicetify";
+              colorScheme = lib.mkOption {
+                type = lib.types.str;
+                default = "";
+              };
+              customColorScheme = lib.mkOption {
+                type = lib.types.attrsOf lib.types.str;
+                default = { };
+              };
             };
-            customColorScheme = lib.mkOption {
-              type = lib.types.attrsOf lib.types.str;
-              default = { };
+            services.mockStashd = {
+              enable = lib.mkEnableOption "mockStashd";
+              accent = lib.mkOption {
+                type = lib.types.str;
+                default = "";
+              };
             };
           };
 
           config = {
             boot.loader.limine.enable = true;
             programs.spicetify.enable = true;
-            # User's own FZF_DEFAULT_OPTS must coexist with themix's FZF_DEFAULT_OPTS_FILE.
+            services.mockStashd.enable = true;
             environment.variables.FZF_DEFAULT_OPTS = "--height 40% --layout=reverse";
 
             themix = baseThemeArgs // {
@@ -134,7 +226,6 @@ let
           targets = {
             ghostty.enable = true;
             ly.enable = true;
-            stashd.enable = true; # stays safe when stashd module is absent
           };
         };
       }
@@ -164,6 +255,16 @@ let
         showIcons = true;
       };
     };
+    fuzzel = {
+      settings.main = {
+        width = 40;
+      };
+    };
+    helix = {
+      settings = {
+        editor.line-number = "relative";
+      };
+    };
   };
 
   evalGhosttyWrapper = lib.evalModules {
@@ -181,7 +282,6 @@ let
     ];
   };
 
-  # Niri freeform schema matching `lassulus/wrappers` (`submodule { freeformType = lib.types.attrs; }`)
   evalNiriFreeform = lib.evalModules {
     modules = [
       (
@@ -199,7 +299,6 @@ let
     ];
   };
 
-  # Yazi TOML freeform schema: leaf-level mkDefault preserves sibling keys
   tomlFmt = pkgs.formats.toml { };
   evalYaziWrapper = lib.evalModules {
     modules = [
@@ -207,7 +306,7 @@ let
         { lib, ... }:
         {
           options.theme = lib.mkOption {
-            type = tomlFmt.type;
+            inherit (tomlFmt) type;
             default = { };
           };
         }
@@ -216,7 +315,6 @@ let
     ];
   };
 
-  # Lazygit YAML freeform schema
   yamlFmt = pkgs.formats.yaml { };
   evalLazygitWrapper = lib.evalModules {
     modules = [
@@ -224,7 +322,7 @@ let
         { lib, ... }:
         {
           options.settings = lib.mkOption {
-            type = yamlFmt.type;
+            inherit (yamlFmt) type;
             default = { };
           };
         }
@@ -233,7 +331,28 @@ let
     ];
   };
 
-  # 4. Hjem evaluation across sidecar default, autoInclude=true, and wrapper mode
+  evalHelixWrapper = lib.evalModules {
+    modules = [
+      (
+        { lib, ... }:
+        {
+          options = {
+            themes = lib.mkOption {
+              type = lib.types.attrsOf tomlFmt.type;
+              default = { };
+            };
+            settings = lib.mkOption {
+              inherit (tomlFmt) type;
+              default = { };
+            };
+          };
+        }
+      )
+      mergedWrappers.helix
+    ];
+  };
+
+  # 4. Hjem evaluation across sidecar default, autoInclude=true, priority overrides, and wrapper mode
   mkFileOption =
     lib:
     lib.mkOption {
@@ -277,10 +396,11 @@ let
         // {
           enable = true;
           autoEnable = true;
-          targets.antigravity.enable = true;
+          targets.customIde.enable = true;
         }
       ),
       extraModule ? { },
+      extraHjemModules ? [ (self.lib.mkHjemTargetModule "customIde" customIdeTarget) ],
     }:
     lib.evalModules {
       class = "hjem";
@@ -307,7 +427,8 @@ let
         )
         self.hjemModules.default
         extraModule
-      ];
+      ]
+      ++ extraHjemModules;
     };
 
   # Default Hjem: autoInclude = false -> sidecar files only, zero clash with user .source
@@ -317,11 +438,12 @@ let
     };
   };
 
-  # Opt-in autoInclude = true with per-target override (btop disabled)
+  # Opt-in autoInclude = true with per-target override (btop disabled) + per-user color override
   hjemAutoInclude = mkHjemEval {
     extraModule = {
       themix = {
         hjem.autoInclude = true;
+        colors.accent = "#ff007c";
         targets.btop.hjem.autoInclude = false;
       };
       xdg.config.files."ghostty/config".text = ''
@@ -335,12 +457,24 @@ let
     osThemix = nixosAutoEval.config.themix;
   };
 
+  # Per-user Hjem configuring cursor when NixOS did not
+  hjemLateCursor = mkHjemEval {
+    osThemix = nixosMinimalAutoEval.config.themix;
+    extraHjemModules = [ ];
+    extraModule = {
+      themix.cursor = {
+        name = "Bibata-Modern-Classic";
+        size = 24;
+      };
+    };
+  };
+
   assertCheck =
     name: cond: msg:
     if cond then true else throw "themix check '${name}' failed: ${msg}";
 
   assertions = [
-    # Palette, presets, Base16, and color math
+    # Palette, presets, Base16, YAML, WCAG contrast, templates
     (assertCheck "default-dark-preset" (
       pureDefaultDark.scheme == "carbonfox"
       && pureDefaultDark.isDark
@@ -369,10 +503,26 @@ let
       && pureBase16.colors.accent == "#89b4fa"
       && pureBase16.colors.red == "#f38ba8"
     ) "base16 conversion mismatch")
+    (assertCheck "base16-yaml-file" (
+      pureBase16YamlFile.isDark
+      && pureBase16YamlFile.colors.background == "#1a1b26"
+      && pureBase16YamlFile.colors.accent == "#ff007c"
+    ) "base16File YAML parsing or override mismatch")
+    (assertCheck "wcag-contrast-dark" (
+      pureDefaultDark.on.accent == pureDefaultDark.colors.bg0
+      && pureDefaultDark.on.selection == pureDefaultDark.colors.fg0
+    ) "dark WCAG contrast foreground mismatch")
+    (assertCheck "wcag-contrast-light" (
+      pureDefaultLight.on.accent == pureDefaultLight.colors.bg0
+      && pureDefaultLight.on.yellow == pureDefaultLight.colors.fg0
+    ) "light WCAG contrast foreground mismatch")
+    (assertCheck "render-template" (
+      pureTemplateRendered == "carbonfox|dark|#0b0b0b|78a9ff|120, 169, 255|#060606"
+    ) "renderTemplate mismatch: ${pureTemplateRendered}")
     (assertCheck "palette-ansi16" (builtins.length pureTheme.ansi16 == 16) "ansi16 must have 16 colors")
     (assertCheck "palette-rgb" (pureTheme.rgbString.accent == "120, 169, 255") "rgbString mismatch")
 
-    # NixOS autoEnable, service detection, and bug fixes
+    # NixOS autoEnable, service detection, and custom mkTargetModule
     (assertCheck "autoEnable-limine-active" (
       nixosAutoEval.config.themix.targets.limine.enable
       && nixosAutoEval.config.boot.loader.limine.style.backdrop == "0b0b0b"
@@ -380,9 +530,13 @@ let
     (assertCheck "autoEnable-ly-inactive" (
       !nixosAutoEval.config.themix.targets.ly.enable
     ) "ly must not auto-enable when services.displayManager.ly.enable = false")
-    (assertCheck "autoEnable-antigravity-optin" (
-      !nixosAutoEval.config.themix.targets.antigravity.enable
-    ) "antigravity must remain opt-in under autoEnable")
+    (assertCheck "mkTargetModule-service-active" (
+      nixosAutoEval.config.themix.targets.mockStashd.enable
+      && nixosAutoEval.config.services.mockStashd.accent == "#78a9ff"
+    ) "custom mkTargetModule mockStashd did not wire service config")
+    (assertCheck "mkTargetModule-optin-respects-autoEnable-false" (
+      !nixosAutoEval.config.themix.targets.customIde.enable
+    ) "custom mkTargetModule with autoEnable = false must remain opt-in")
     (assertCheck "autoEnable-explicit-optout" (
       !nixosAutoEval.config.themix.targets.mpv.enable
     ) "explicit targets.mpv.enable = false must beat autoEnable")
@@ -418,11 +572,22 @@ let
     (assertCheck "wrappers-registered-autoEnable" (lib.all
       (n: nixosAutoEval.config.themix.wrapperModules ? ${n})
       [
-        "ghostty"
+        "alacritty"
+        "bat"
         "btop"
+        "foot"
+        "fuzzel"
+        "ghostty"
+        "helix"
         "imv"
+        "kitty"
         "lazygit"
+        "mako"
         "niri"
+        "rofi"
+        "starship"
+        "tmux"
+        "waybar"
         "yazi"
         "zathura"
       ]
@@ -445,61 +610,100 @@ let
       evalLazygitWrapper.config.settings.gui.showIcons == true
       && evalLazygitWrapper.config.settings.gui.theme.defaultFgColor == [ "#f2f4f8" ]
     ) "lazygit wrapper merge mismatch")
+    (assertCheck "wrapper-helix-merge" (
+      evalHelixWrapper.config.settings.theme == "themix"
+      && evalHelixWrapper.config.settings.editor.line-number == "relative"
+      && evalHelixWrapper.config.themes.themix.keyword == "#be95ff"
+    ) "helix wrapper merge mismatch")
 
     # Hjem zero-clash sidecar default vs opt-in autoInclude vs wrapper mode
     (assertCheck "hjem-default-no-main-configs" (lib.all
       (p: !(hjemDefaultSafe.config.xdg.config.files ? ${p}))
       [
+        "alacritty/alacritty.toml"
+        "bat/config"
+        "btop/btop.conf"
+        "foot/foot.ini"
+        "fuzzel/fuzzel.ini"
         "gtk-3.0/gtk.css"
         "gtk-4.0/gtk.css"
-        "btop/btop.conf"
-        "zathura/zathurarc"
+        "helix/config.toml"
+        "imv/config"
+        "kitty/kitty.conf"
+        "lazygit/config.yml"
+        "mako/config"
         "mpv/mpv.conf"
         "niri/config.kdl"
-        "lazygit/config.yml"
-        "imv/config"
+        "rofi/config.rasi"
+        "starship.toml"
+        "tmux/tmux.conf"
+        "waybar/style.css"
+        "yazi/theme.toml"
+        "zathura/zathurarc"
       ]
     ) "hjem.autoInclude=false (default) must not touch main user config files")
     (assertCheck "hjem-default-sidecars" (lib.all (p: hjemDefaultSafe.config.xdg.config.files ? ${p}) [
+      "alacritty/themix.toml"
+      "bat/themes/themix.tmTheme"
+      "bat/themix.conf"
+      "btop/themes/themix.theme"
+      "foot/themix.ini"
+      "fuzzel/themix.ini"
       "ghostty/themes/themix"
       "ghostty/themix.conf"
       "gtk-3.0/settings.ini"
       "gtk-4.0/settings.ini"
       "gtk-3.0/themix.css"
       "gtk-4.0/themix.css"
+      "helix/themes/themix.toml"
+      "imv/themix"
+      "kitty/themix.conf"
+      "lazygit/themix.yml"
+      "mako/themix"
+      "mpv/themix.conf"
+      "niri/themix.kdl"
       "qt5ct/qt5ct.conf"
       "qt6ct/qt6ct.conf"
       "qt5ct/colors/themix.conf"
       "qt6ct/colors/themix.conf"
-      "btop/themes/themix.theme"
-      "yazi/theme.toml"
+      "rofi/themix.rasi"
+      "starship/themix.toml"
+      "tmux/themix.conf"
+      "waybar/themix.css"
+      "yazi/flavors/themix.yazi/flavor.toml"
       "zathura/themix"
-      "mpv/themix.conf"
-      "niri/themix.kdl"
-      "lazygit/themix.yml"
-      "imv/themix"
     ]) "missing expected sidecar Hjem XDG config files")
     (assertCheck "hjem-cursor-index" (
       hjemDefaultSafe.config.files ? ".icons/default/index.theme"
     ) "cursor index.theme missing in Hjem")
-    (assertCheck "hjem-antigravity-namespaced" (
-      hjemDefaultSafe.config.files ? ".gemini/config/plugins/themix-carbonfox/themes/carbonfox.json"
-    ) "antigravity plugin should be namespaced as themix-<name>")
+    (assertCheck "hjem-custom-target-module" (
+      hjemDefaultSafe.config.files ? ".config/custom-ide/themix.json"
+    ) "custom mkHjemTargetModule file missing in Hjem")
     (assertCheck "hjem-autoInclude-merge" (
       lib.hasPrefix "config-file = ?themix.conf\nwindow-padding-x = 20"
         hjemAutoInclude.config.xdg.config.files."ghostty/config".text
       && hjemAutoInclude.config.xdg.config.files ? "gtk-3.0/gtk.css"
       && hjemAutoInclude.config.xdg.config.files ? "niri/config.kdl"
       && hjemAutoInclude.config.xdg.config.files ? "lazygit/config.yml"
+      && hjemAutoInclude.config.xdg.config.files ? "yazi/theme.toml"
+      && hjemAutoInclude.config.xdg.config.files ? "waybar/style.css"
+      && hjemAutoInclude.config.xdg.config.files ? "fuzzel/fuzzel.ini"
       && !(hjemAutoInclude.config.xdg.config.files ? "btop/btop.conf")
-    ) "hjem autoInclude + per-target override mismatch")
+      && hjemAutoInclude.config.themix.resolved.colors.accent == "#ff007c"
+      && hjemAutoInclude.config.themix.resolved.colors.background == "#0b0b0b"
+    ) "hjem autoInclude + per-target override + color inheritance mismatch")
     (assertCheck "hjem-wrapper-mode-skips-apps" (
       !(hjemWrapperMode.config.xdg.config.files ? "ghostty/themix.conf")
-      && !(hjemWrapperMode.config.xdg.config.files ? "yazi/theme.toml")
+      && !(hjemWrapperMode.config.xdg.config.files ? "yazi/flavors/themix.yazi/flavor.toml")
       && !(hjemWrapperMode.config.xdg.config.files ? "niri/themix.kdl")
+      && !(hjemWrapperMode.config.xdg.config.files ? "waybar/themix.css")
       && hjemWrapperMode.config.xdg.config.files ? "gtk-3.0/themix.css"
       && hjemWrapperMode.config.xdg.config.files ? "qt5ct/colors/themix.conf"
     ) "defaultAppMode=wrapper should suppress Hjem app files while keeping toolkits")
+    (assertCheck "hjem-late-cursor-autoEnable" (
+      hjemLateCursor.config.themix.targets.cursor.enable
+      && hjemLateCursor.config.files ? ".icons/default/index.theme"
+    ) "hjem configuring cursor when NixOS did not should auto-enable cursor target")
   ];
 in
 {
@@ -516,21 +720,50 @@ in
 
       # GTK & Qt
       grep -q '@define-color window_bg_color #0b0b0b;' ${pureTheme.targets.gtk.output.cssFile}
+      grep -q '@define-color accent_fg_color #060606;' ${pureTheme.targets.gtk.output.cssFile}
       grep -q '^gtk-application-prefer-dark-theme=true$' ${pureTheme.targets.gtk.output.settingsFile}
       grep -q '^active_colors=#fff2f4f8,' ${pureTheme.targets.qt.output.colorSchemeFile}
 
-      # Terminal & desktop apps
+      # Existing terminal & desktop apps
       grep -q '^theme\[main_bg\]="#0b0b0b"$' ${pureTheme.targets.btop.output.themeFile}
       grep -q 'default-bg "#0b0b0b"' ${pureTheme.targets.zathura.output.themeFile}
       grep -q 'osd-color="#f2f4f8"' ${pureTheme.targets.mpv.output.confFile}
       grep -q 'background=0b0b0b' ${pureTheme.targets.imv.output.configFile}
-      grep -q 'fg = "#33b1ff"' ${pureTheme.targets.yazi.output.themeFile}
+      grep -q 'fg = "#33b1ff"' ${pureTheme.targets.yazi.output.flavorFile}
+      grep -q 'dark = "themix"' ${pureTheme.targets.yazi.output.flavorSelectorFile}
       grep -q 'activeBorderColor:' ${pureTheme.targets.lazygit.output.configFile}
-      grep -q '"background": "#0b0b0b"' ${pureTheme.targets.antigravity.output.themeFile}
-      grep -q 'xcursor-theme "Bibata-Modern-Ice"' ${pureTheme.targets.niri.output.kdlFile}
+      grep -q '^  xcursor-theme "Bibata-Modern-Ice"$' ${pureTheme.targets.niri.output.kdlFile}
       grep -q 'active-color "#78a9ff"' ${pureTheme.targets.niri.output.kdlFile}
       grep -q 'bg:#0b0b0b' ${pureTheme.targets.fzf.output.optsFile}
 
+      # New Wayland & CLI targets
+      grep -q 'background=0b0b0bff' ${pureTheme.targets.fuzzel.output.configFile}
+      grep -q 'accent: #78a9ff;' ${pureTheme.targets.rofi.output.themeFile}
+      grep -q '@define-color accent #78a9ff;' ${pureTheme.targets.waybar.output.cssFile}
+      grep -q 'background-color=#0b0b0b' ${pureTheme.targets.mako.output.configFile}
+      grep -q '<string>#0b0b0b</string>' ${pureTheme.targets.bat.output.themeFile}
+      grep -q 'pane-active-border-style "fg=#78a9ff"' ${pureTheme.targets.tmux.output.confFile}
+      grep -q 'palette = "themix"' ${pureTheme.targets.starship.output.configFile}
+      grep -q 'regular0=282828' ${pureTheme.targets.foot.output.configFile}
+      grep -q '^background #0b0b0b$' ${pureTheme.targets.kitty.output.configFile}
+      grep -q 'background = "#0b0b0b"' ${pureTheme.targets.alacritty.output.configFile}
+      grep -q 'keyword = "#be95ff"' ${pureTheme.targets.helix.output.themeFile}
+
       touch $out
     '';
+
+  formatting = pkgs.runCommand "themix-check-formatting" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
+    find ${self} -name '*.nix' -print0 | xargs -0 nixfmt --check
+    touch $out
+  '';
+
+  deadnix = pkgs.runCommand "themix-check-deadnix" { nativeBuildInputs = [ pkgs.deadnix ]; } ''
+    deadnix --fail ${self}
+    touch $out
+  '';
+
+  statix = pkgs.runCommand "themix-check-statix" { nativeBuildInputs = [ pkgs.statix ]; } ''
+    statix check ${self}
+    touch $out
+  '';
 }

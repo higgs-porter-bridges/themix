@@ -1,21 +1,30 @@
 {
-  antigravity = import ./antigravity.nix;
+  alacritty = import ./alacritty.nix;
+  bat = import ./bat.nix;
   btop = import ./btop.nix;
   console = import ./console.nix;
   cursor = import ./cursor.nix;
   fonts = import ./fonts.nix;
+  foot = import ./foot.nix;
+  fuzzel = import ./fuzzel.nix;
   fzf = import ./fzf.nix;
   ghostty = import ./ghostty.nix;
   gtk = import ./gtk.nix;
+  helix = import ./helix.nix;
   imv = import ./imv.nix;
+  kitty = import ./kitty.nix;
   lazygit = import ./lazygit.nix;
   limine = import ./limine.nix;
   ly = import ./ly.nix;
+  mako = import ./mako.nix;
   mpv = import ./mpv.nix;
   niri = import ./niri.nix;
   qt = import ./qt.nix;
+  rofi = import ./rofi.nix;
   spicetify = import ./spicetify.nix;
-  stashd = import ./stashd.nix;
+  starship = import ./starship.nix;
+  tmux = import ./tmux.nix;
+  waybar = import ./waybar.nix;
   yazi = import ./yazi.nix;
   zathura = import ./zathura.nix;
 }

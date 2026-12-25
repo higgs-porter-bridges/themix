@@ -22,15 +22,10 @@ let
       inherit lib pkgs hasOption;
       theme = resolvedTheme;
       cfg = cfg.targets.${name};
+      autoInclude = core.resolveAutoInclude cfg.targets.${name} cfg.hjem.autoInclude;
       hjemAutoInclude = cfg.hjem.autoInclude;
     }
   ) targets;
-
-  activeWrapperModules = lib.mapAttrs (_: g: g.wrapperModule) (
-    lib.filterAttrs (
-      name: g: cfg.enable && cfg.targets.${name}.enable && (g.wrapperModule or null) != null
-    ) evaluatedTargets
-  );
 
   coreOptions = core.mkCoreOptions {
     inherit targets;
@@ -57,8 +52,7 @@ in
       {
         themix = {
           resolved = resolvedTheme;
-          wrapperModules = activeWrapperModules;
-          targets = lib.mapAttrs (_: g: { output = g.output; }) evaluatedTargets;
+          targets = lib.mapAttrs (_: g: { inherit (g) output; }) evaluatedTargets;
         };
       }
       {
@@ -68,6 +62,12 @@ in
         };
       }
     ]
+    ++ lib.mapAttrsToList (
+      name: g:
+      lib.mkIf (cfg.enable && cfg.targets.${name}.enable && (g.wrapperModule or null) != null) {
+        themix.wrapperModules.${name} = g.wrapperModule;
+      }
+    ) evaluatedTargets
     ++ lib.optional (options ? hjem) {
       hjem.extraModules = lib.mkIf cfg.hjem.autoImport [ ./hjem.nix ];
     }

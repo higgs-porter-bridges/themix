@@ -20,32 +20,28 @@ let
       inherit lib pkgs;
       theme = resolvedTheme;
       cfg = cfg.targets.${name};
+      autoInclude = core.resolveAutoInclude cfg.targets.${name} cfg.hjem.autoInclude;
       hjemAutoInclude = cfg.hjem.autoInclude;
       hasOption = _: false;
     }
   ) targets;
-
-  activeWrapperModules = lib.mapAttrs (_: g: g.wrapperModule) (
-    lib.filterAttrs (
-      name: g: cfg.enable && cfg.targets.${name}.enable && (g.wrapperModule or null) != null
-    ) evaluatedTargets
-  );
 in
 {
   _class = "hjem";
 
   options.themix = core.mkCoreOptions {
-    defaults = osDefaults;
     inherit targets;
   };
 
   config = lib.mkMerge (
     [
+      (lib.optionalAttrs (osDefaults != { }) {
+        themix = core.mkOsInheritance osDefaults (builtins.attrNames targets);
+      })
       {
         themix = {
           resolved = resolvedTheme;
-          wrapperModules = activeWrapperModules;
-          targets = lib.mapAttrs (_: g: { output = g.output; }) evaluatedTargets;
+          targets = lib.mapAttrs (_: g: { inherit (g) output; }) evaluatedTargets;
         };
       }
       {
@@ -55,6 +51,12 @@ in
         };
       }
     ]
+    ++ lib.mapAttrsToList (
+      name: g:
+      lib.mkIf (cfg.enable && cfg.targets.${name}.enable && (g.wrapperModule or null) != null) {
+        themix.wrapperModules.${name} = g.wrapperModule;
+      }
+    ) evaluatedTargets
     ++ lib.mapAttrsToList (
       name: _: lib.mkIf (cfg.enable && cfg.targets.${name}.enable) (evaluatedTargets.${name}.hjem or { })
     ) targets

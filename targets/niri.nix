@@ -6,31 +6,19 @@
   ];
   defaultMode = "hjem";
   isApp = true;
+  supportsAutoInclude = true;
+  autoIncludeDescription = ''
+    Override `themix.hjem.autoInclude` for Niri. When true, prepends
+    `include "themix.kdl"` to `xdg.config.files."niri/config.kdl".text`.
+  '';
 
   options =
-    {
-      lib,
-      defaults ? { },
-    }:
-    let
-      defaultHjem = defaults.hjem or { };
-    in
+    { lib, ... }:
     {
       applyColors = lib.mkOption {
         type = lib.types.bool;
-        default = defaults.applyColors or true;
+        default = true;
         description = "Apply palette colors to Niri's focus-ring, border, layout background, and overview backdrop.";
-      };
-
-      hjem = {
-        autoInclude = lib.mkOption {
-          type = lib.types.nullOr lib.types.bool;
-          default = defaultHjem.autoInclude or null;
-          description = ''
-            Override `themix.hjem.autoInclude` for Niri. When true, prepends
-            `include "themix.kdl"` to `xdg.config.files."niri/config.kdl".text`.
-          '';
-        };
       };
     };
 
@@ -40,15 +28,13 @@
       pkgs,
       theme,
       cfg,
-      hjemAutoInclude ? false,
+      autoInclude ? false,
       ...
     }:
     let
       c = theme.colors;
       cursor = theme.cursor or { };
       applyColors = cfg.applyColors or true;
-      cfgAutoInclude = (cfg.hjem or { }).autoInclude or null;
-      autoInclude = if cfgAutoInclude != null then cfgAutoInclude else hjemAutoInclude;
 
       hasCursor = (cursor.name or null) != null || (cursor.size or null) != null;
 
@@ -87,10 +73,13 @@
           overview = overviewSettings;
         };
 
+      cursorLines =
+        lib.optional ((cursor.name or null) != null) "  xcursor-theme \"${cursor.name}\""
+        ++ lib.optional ((cursor.size or null) != null) "  xcursor-size ${toString cursor.size}";
+
       cursorKdl = lib.optionalString hasCursor ''
         cursor {
-        ${lib.optionalString ((cursor.name or null) != null) ''xcursor-theme "${cursor.name}"''}
-        ${lib.optionalString ((cursor.size or null) != null) "  xcursor-size ${toString cursor.size}"}
+        ${lib.concatStringsSep "\n" cursorLines}
         }
       '';
 

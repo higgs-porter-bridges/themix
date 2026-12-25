@@ -6,28 +6,12 @@
   ];
   defaultMode = "hjem";
   isApp = true;
-
-  options =
-    {
-      lib,
-      defaults ? { },
-    }:
-    let
-      defaultHjem = defaults.hjem or { };
-    in
-    {
-      hjem = {
-        autoInclude = lib.mkOption {
-          type = lib.types.nullOr lib.types.bool;
-          default = defaultHjem.autoInclude or null;
-          description = ''
-            Override `themix.hjem.autoInclude` for imv. When true, writes
-            `xdg.config.files."imv/config".source` with `lib.mkDefault`.
-            When false, only writes the sidecar `imv/themix` file.
-          '';
-        };
-      };
-    };
+  supportsAutoInclude = true;
+  autoIncludeDescription = ''
+    Override `themix.hjem.autoInclude` for imv. When true, writes
+    `xdg.config.files."imv/config".source` with `lib.mkDefault`.
+    When false, only writes the sidecar `imv/themix` file.
+  '';
 
   generate =
     {
@@ -35,18 +19,16 @@
       pkgs,
       theme,
       cfg,
-      hjemAutoInclude ? false,
+      autoInclude ? false,
       ...
     }:
     let
       iniFmt = pkgs.formats.ini { };
       r = theme.raw;
       sans = theme.fonts.sansSerif or { };
-      cfgAutoInclude = (cfg.hjem or { }).autoInclude or null;
-      autoInclude = if cfgAutoInclude != null then cfgAutoInclude else hjemAutoInclude;
 
       options = {
-        background = r.background;
+        inherit (r) background;
         overlay_background_color = r.surface;
         overlay_text_color = r.foreground;
       }
@@ -57,7 +39,7 @@
       configFile = iniFmt.generate "themix-imv-config" { inherit options; };
 
       wrapperModule = {
-        env.imv_config = lib.mkDefault (toString configFile);
+        env.imv_config = lib.mkDefault "${configFile}";
       };
     in
     {

@@ -31,8 +31,8 @@
         graphicalTerminal = {
           palette = lib.concatStringsSep ";" theme.ansiRaw;
           brightPalette = lib.concatStringsSep ";" theme.ansiBrightRaw;
-          background = r.background;
-          foreground = r.foreground;
+          inherit (r) background;
+          inherit (r) foreground;
           brightBackground = r.background;
           brightForeground = r.fg0;
         };

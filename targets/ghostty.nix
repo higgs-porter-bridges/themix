@@ -6,39 +6,27 @@
   ];
   defaultMode = "hjem";
   isApp = true;
+  supportsAutoInclude = true;
+  autoIncludeDescription = ''
+    Override `themix.hjem.autoInclude` for Ghostty. When true, prepends
+    `config-file = ?themix.conf` to `xdg.config.files."ghostty/config".text`.
+    Leave false if you manage `ghostty/config` via `.source`/`.generator` or externally
+    and add `config-file = ?themix.conf` (or `theme = themix`) yourself.
+  '';
 
   options =
-    {
-      lib,
-      defaults ? { },
-    }:
-    let
-      defaultHjem = defaults.hjem or { };
-    in
+    { lib, ... }:
     {
       applyFonts = lib.mkOption {
         type = lib.types.bool;
-        default = defaults.applyFonts or true;
+        default = true;
         description = "Apply `themix.fonts.monospace` to Ghostty when configured.";
       };
 
       applyOpacity = lib.mkOption {
         type = lib.types.bool;
-        default = defaults.applyOpacity or true;
+        default = true;
         description = "Apply `themix.opacity.terminal` to Ghostty when configured.";
-      };
-
-      hjem = {
-        autoInclude = lib.mkOption {
-          type = lib.types.nullOr lib.types.bool;
-          default = defaultHjem.autoInclude or null;
-          description = ''
-            Override `themix.hjem.autoInclude` for Ghostty. When true, prepends
-            `config-file = ?themix.conf` to `xdg.config.files."ghostty/config".text`.
-            Leave false if you manage `ghostty/config` via `.source`/`.generator` or externally
-            and add `config-file = ?themix.conf` (or `theme = themix`) yourself.
-          '';
-        };
       };
     };
 
@@ -48,7 +36,7 @@
       pkgs,
       theme,
       cfg,
-      hjemAutoInclude ? false,
+      autoInclude ? false,
       ...
     }:
     let
@@ -72,8 +60,6 @@
 
       applyFonts = cfg.applyFonts or true;
       applyOpacity = cfg.applyOpacity or true;
-      cfgAutoInclude = (cfg.hjem or { }).autoInclude or null;
-      autoInclude = if cfgAutoInclude != null then cfgAutoInclude else hjemAutoInclude;
 
       settings =
         colorSettings

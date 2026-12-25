@@ -16,6 +16,11 @@ let
 
   stripHash = lib.removePrefix "#";
 
+  isValidHex =
+    hex:
+    builtins.isString hex
+    && builtins.match "#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})" hex != null;
+
   hexDigits = {
     "0" = 0;
     "1" = 1;
@@ -167,14 +172,108 @@ let
       b = roundChannel (a.b * inv + b.b * w);
     };
 
+  # Approximate relative luminance (WCAG 2.x, using sRGB quadratic transfer in pure Nix).
+  channelLinear =
+    v:
+    let
+      s = v / 255.0;
+    in
+    if s <= 0.04045 then
+      s / 12.92
+    else
+      let
+        x = (s + 0.055) / 1.055;
+      in
+      x * x;
+
+  luminance =
+    hex:
+    let
+      c = hexToRgb hex;
+    in
+    0.2126 * (channelLinear c.r) + 0.7152 * (channelLinear c.g) + 0.0722 * (channelLinear c.b);
+
+  contrastRatio =
+    hexA: hexB:
+    let
+      la = luminance hexA;
+      lb = luminance hexB;
+      hi = if la > lb then la else lb;
+      lo = if la > lb then lb else la;
+    in
+    (hi + 0.05) / (lo + 0.05);
+
+  # Pick whichever candidate foreground (`fgA` or `fgB`) has higher WCAG contrast on `bg`.
+  onColor =
+    bg: fgA: fgB:
+    if contrastRatio bg fgA >= contrastRatio bg fgB then fgA else fgB;
+
   normalizeColors = lib.mapAttrs (_: normalizeHex);
 
+  # Pure-Nix parser for Base16/Base24 YAML files (e.g. `pkgs.base16-schemes` / tinted-theming).
+  # Accepts a path (or string path to a file) or raw YAML text.
+  fromBase16Yaml =
+    input:
+    let
+      text =
+        if
+          builtins.isPath input
+          || (builtins.isString input && !(lib.hasInfix "\n" input) && builtins.pathExists input)
+        then
+          builtins.readFile input
+        else
+          input;
+
+      lines = lib.splitString "\n" text;
+
+      stripQuotes =
+        s:
+        let
+          trimmed = lib.strings.trim s;
+          dq = builtins.match ''"(.*)"'' trimmed;
+          sq = builtins.match "'(.*)'" trimmed;
+        in
+        if dq != null then
+          builtins.head dq
+        else if sq != null then
+          builtins.head sq
+        else
+          trimmed;
+
+      parseLine =
+        acc: line:
+        let
+          # Match base00..base17 (case-insensitive) with optional leading spaces & trailing comment
+          bMatch = builtins.match ''^[[:space:]]*(base[01][0-9a-fA-F])[[:space:]]*:[[:space:]]*["']?(#?[0-9a-fA-F]{3,8})["']?[[:space:]]*(#.*)?$'' line;
+          nMatch = builtins.match "^[[:space:]]*(name|scheme)[[:space:]]*:[[:space:]]*(.+)$" line;
+          vMatch = builtins.match ''^[[:space:]]*variant[[:space:]]*:[[:space:]]*["']?(dark|light)["']?[[:space:]]*(#.*)?$'' line;
+        in
+        if bMatch != null then
+          acc
+          // {
+            base16 = acc.base16 // {
+              ${lib.toLower (builtins.elemAt bMatch 0)} = normalizeHex (builtins.elemAt bMatch 1);
+            };
+          }
+        else if vMatch != null then
+          acc // { polarity = builtins.elemAt vMatch 0; }
+        else if nMatch != null && acc.name == null then
+          acc // { name = stripQuotes (builtins.elemAt nMatch 1); }
+        else
+          acc;
+    in
+    builtins.foldl' parseLine {
+      name = null;
+      polarity = null;
+      base16 = { };
+    } lines;
+
   # Convert a Base16 (base00..base0F) or Base24 (optional base10..base17) attrset
-  # into themix `{ colors, bright }`.
+  # into themix `{ colors, bright }`. Keys are matched case-insensitively.
   fromBase16 =
     b16:
     let
-      norm = normalizeColors b16;
+      norm = lib.mapAttrs' (k: v: lib.nameValuePair (lib.toLower k) (normalizeHex v)) b16;
       opt = name: key: lib.optionalAttrs (norm ? ${key}) { ${name} = norm.${key}; };
     in
     {
@@ -197,13 +296,13 @@ let
         // opt "black" "base00"
         // opt "red" "base08"
         // opt "orange" "base09"
-        // opt "yellow" "base0A"
-        // opt "green" "base0B"
-        // opt "cyan" "base0C"
-        // opt "blue" "base0D"
-        // opt "accent" "base0D"
-        // opt "magenta" "base0E"
-        // opt "pink" "base0F"
+        // opt "yellow" "base0a"
+        // opt "green" "base0b"
+        // opt "cyan" "base0c"
+        // opt "blue" "base0d"
+        // opt "accent" "base0d"
+        // opt "magenta" "base0e"
+        // opt "pink" "base0f"
         // opt "white" "base05";
 
       bright =
@@ -225,6 +324,7 @@ let
       scheme ? null,
       polarity ? null,
       base16 ? { },
+      base16File ? null,
       colors ? { },
       bright ? { },
       fonts ? { },
@@ -232,7 +332,18 @@ let
       opacity ? { },
     }:
     let
-      hasExplicitPalette = colors != { } || base16 != { };
+      yamlParsed =
+        if base16File != null then
+          fromBase16Yaml base16File
+        else
+          {
+            name = null;
+            polarity = null;
+            base16 = { };
+          };
+
+      mergedBase16 = yamlParsed.base16 // base16;
+      hasExplicitPalette = colors != { } || mergedBase16 != { };
 
       defaultSchemeName = if polarity == "light" then "catppuccin-latte" else "carbonfox";
 
@@ -252,6 +363,8 @@ let
       resolvedPolarity =
         if polarity != null then
           polarity
+        else if yamlParsed.polarity != null then
+          yamlParsed.polarity
         else if preset != null then
           preset.polarity
         else
@@ -263,6 +376,8 @@ let
       resolvedName =
         if name != null then
           name
+        else if yamlParsed.name != null then
+          yamlParsed.name
         else if activeSchemeName != null then
           activeSchemeName
         else
@@ -272,8 +387,8 @@ let
       presetBright = if preset != null then normalizeColors (preset.bright or { }) else { };
 
       b16Converted =
-        if base16 != { } then
-          fromBase16 base16
+        if mergedBase16 != { } then
+          fromBase16 mergedBase16
         else
           {
             colors = { };
@@ -283,7 +398,7 @@ let
       normalizedUserColors = normalizeColors colors;
       normalizedUserBright = normalizeColors bright;
 
-      # Explicit color layers: preset < base16 < user colors.
+      # Explicit color layers: preset < base16/base16File < user colors.
       explicitColors = presetColors // b16Converted.colors // normalizedUserColors;
       explicitBright = presetBright // b16Converted.bright // normalizedUserBright;
 
@@ -368,6 +483,23 @@ let
       resolvedRaw = lib.mapAttrs (_: stripHash) resolvedColors;
       resolvedBrightRaw = lib.mapAttrs (_: stripHash) brightColorMap;
 
+      # Contrast-safe foreground color for any background token (picks higher WCAG contrast).
+      contrastText = bg: onColor bg resolvedColors.bg0 resolvedColors.fg0;
+
+      onTokens = lib.genAttrs [
+        "accent"
+        "red"
+        "green"
+        "yellow"
+        "blue"
+        "magenta"
+        "cyan"
+        "orange"
+        "pink"
+        "selection"
+        "surface"
+      ] (k: contrastText resolvedColors.${k});
+
       ansi = map (c: resolvedColors.${c}) ansiNames;
       ansiBright = map (c: brightColorMap.${c}) ansiNames;
       ansi16 = ansi ++ ansiBright;
@@ -382,6 +514,7 @@ let
         ansi
         ansiBright
         ansi16
+        contrastText
         fonts
         cursor
         opacity
@@ -391,9 +524,11 @@ let
 
       colors = resolvedColors;
       bright = brightColorMap;
+      on = onTokens;
 
       raw = resolvedRaw;
       brightRaw = resolvedBrightRaw;
+      onRaw = lib.mapAttrs (_: stripHash) onTokens;
       ansiRaw = map stripHash ansi;
       ansiBrightRaw = map stripHash ansiBright;
       ansi16Raw = map stripHash ansi16;
@@ -401,16 +536,57 @@ let
       rgb = lib.mapAttrs (_: hexToRgb) resolvedColors;
       rgbString = lib.mapAttrs (_: hexToRgbString) resolvedColors;
     };
+
+  # Pure string template substitution for ad-hoc configs.
+  # Supports `{{colors.<k>}}`, `{{raw.<k>}}`, `{{bright.<k>}}`, `{{brightRaw.<k>}}`,
+  # `{{rgb.<k>}}`, `{{on.<k>}}`, `{{onRaw.<k>}}`, `{{<k>}}` (shorthand for `colors.<k>`),
+  # `{{name}}`, and `{{polarity}}`.
+  renderTemplate =
+    theme: text:
+    let
+      prefixPairs =
+        prefix: attrs:
+        lib.mapAttrsToList (k: v: {
+          from = "{{${prefix}${k}}}";
+          to = v;
+        }) attrs;
+
+      pairs = [
+        {
+          from = "{{name}}";
+          to = theme.name;
+        }
+        {
+          from = "{{polarity}}";
+          to = theme.polarity;
+        }
+      ]
+      ++ prefixPairs "colors." theme.colors
+      ++ prefixPairs "raw." theme.raw
+      ++ prefixPairs "bright." theme.bright
+      ++ prefixPairs "brightRaw." theme.brightRaw
+      ++ prefixPairs "rgb." theme.rgbString
+      ++ prefixPairs "on." (theme.on or { })
+      ++ prefixPairs "onRaw." (theme.onRaw or { })
+      ++ prefixPairs "" theme.colors;
+    in
+    builtins.replaceStrings (map (p: p.from) pairs) (map (p: p.to) pairs) text;
 in
 {
   inherit
     ansiNames
+    contrastRatio
     ensureHash
     fromBase16
+    fromBase16Yaml
     hexToRgb
     hexToRgbString
+    isValidHex
+    luminance
     mixHex
     normalizeHex
+    onColor
+    renderTemplate
     resolveTheme
     rgbToHex
     schemes

@@ -6,27 +6,11 @@
   ];
   defaultMode = "hjem";
   isApp = true;
-
-  options =
-    {
-      lib,
-      defaults ? { },
-    }:
-    let
-      defaultHjem = defaults.hjem or { };
-    in
-    {
-      hjem = {
-        autoInclude = lib.mkOption {
-          type = lib.types.nullOr lib.types.bool;
-          default = defaultHjem.autoInclude or null;
-          description = ''
-            Override `themix.hjem.autoInclude` for mpv. When true, prepends
-            `include=~~/themix.conf` to `xdg.config.files."mpv/mpv.conf".text`.
-          '';
-        };
-      };
-    };
+  supportsAutoInclude = true;
+  autoIncludeDescription = ''
+    Override `themix.hjem.autoInclude` for mpv. When true, prepends
+    `include=~~/themix.conf` to `xdg.config.files."mpv/mpv.conf".text`.
+  '';
 
   generate =
     {
@@ -34,13 +18,11 @@
       pkgs,
       theme,
       cfg,
-      hjemAutoInclude ? false,
+      autoInclude ? false,
       ...
     }:
     let
       c = theme.colors;
-      cfgAutoInclude = (cfg.hjem or { }).autoInclude or null;
-      autoInclude = if cfgAutoInclude != null then cfgAutoInclude else hjemAutoInclude;
 
       settings = {
         osd-back-color = ''"${c.background}"'';

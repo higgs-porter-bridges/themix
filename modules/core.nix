@@ -3,56 +3,110 @@
 let
   paletteLib = import ../lib/palette.nix { inherit lib; };
 
-  mkFontOption =
-    {
-      description,
-      defaults ? { },
-    }:
-    {
-      package = lib.mkOption {
-        type = lib.types.nullOr lib.types.package;
-        default = defaults.package or null;
-        description = "${description} package.";
-      };
+  hexColorType = lib.types.strMatching "#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})";
 
-      name = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = defaults.name or null;
-        description = "${description} font family name.";
-      };
+  isBase16Key = k: builtins.match "base[01][0-9a-fA-F]" k != null;
 
-      size = lib.mkOption {
-        type = lib.types.nullOr (lib.types.either lib.types.int lib.types.float);
-        default = defaults.size or null;
-        description = "${description} point size.";
-      };
+  base16AttrsType = lib.types.addCheck (lib.types.attrsOf hexColorType) (
+    attrs: lib.all isBase16Key (builtins.attrNames attrs)
+  );
+
+  brightAttrsType = lib.types.addCheck (lib.types.attrsOf hexColorType) (
+    attrs: lib.all (k: builtins.elem k paletteLib.ansiNames) (builtins.attrNames attrs)
+  );
+
+  mkFontOption = description: {
+    package = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      default = null;
+      description = "${description} package.";
     };
 
-  # Shared `options.themix` core schema.
-  # When evaluated inside Hjem, `defaults` is populated from `osConfig.themix`
-  # so per-user configs inherit system settings cleanly and can override any field.
+    name = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "${description} font family name.";
+    };
+
+    size = lib.mkOption {
+      type = lib.types.nullOr (lib.types.either lib.types.ints.positive lib.types.float);
+      default = null;
+      description = "${description} point size.";
+    };
+  };
+
+  # Resolve per-target `hjem.autoInclude` override against global `themix.hjem.autoInclude`.
+  resolveAutoInclude =
+    targetCfg: globalAutoInclude:
+    let
+      override = (targetCfg.hjem or { }).autoInclude or null;
+    in
+    if override != null then override else globalAutoInclude;
+
+  # Build `options.themix.targets.<name>` for a single built-in or user target.
+  mkTargetOption =
+    targetName: target:
+    let
+      modes = target.modes or [ "none" ];
+      defaultMode = target.defaultMode or (builtins.head modes);
+      supportsAutoInclude = target.supportsAutoInclude or false;
+
+      autoIncludeOption = lib.optionalAttrs supportsAutoInclude {
+        hjem.autoInclude = lib.mkOption {
+          type = lib.types.nullOr lib.types.bool;
+          default = null;
+          description =
+            target.autoIncludeDescription or "Override `themix.hjem.autoInclude` for ${targetName}.";
+        };
+      };
+
+      extraOptions =
+        if target ? options then
+          target.options {
+            inherit lib;
+          }
+        else
+          { };
+    in
+    lib.recursiveUpdate (
+      {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Enable the ${targetName} theme target.";
+        };
+
+        mode = lib.mkOption {
+          type = lib.types.enum modes;
+          default = defaultMode;
+          description = "Delivery mode for the ${targetName} target.";
+        };
+
+        output = lib.mkOption {
+          type = lib.types.lazyAttrsOf lib.types.raw;
+          readOnly = true;
+          description = "Pure generated outputs for the ${targetName} target.";
+        };
+      }
+      // autoIncludeOption
+    ) extraOptions;
+
+  # Shared `options.themix` core schema (no manual `defaults` threading;
+  # Hjem inherits `osConfig.themix` via module priorities in `modules/hjem.nix`).
   mkCoreOptions =
     {
-      defaults ? { },
       targets,
     }:
-    let
-      defaultFonts = defaults.fonts or { };
-      defaultCursor = defaults.cursor or { };
-      defaultOpacity = defaults.opacity or { };
-      defaultHjem = defaults.hjem or { };
-      defaultTargets = defaults.targets or { };
-    in
     {
       enable = lib.mkOption {
         type = lib.types.bool;
-        default = defaults.enable or false;
+        default = false;
         description = "Enable themix theming.";
       };
 
       autoEnable = lib.mkOption {
         type = lib.types.bool;
-        default = defaults.autoEnable or false;
+        default = false;
         description = ''
           Automatically enable safe targets when `themix.enable` is true
           (system/toolkit targets, enabled NixOS services, and general apps).
@@ -62,17 +116,17 @@ let
 
       scheme = lib.mkOption {
         type = lib.types.nullOr (lib.types.enum (builtins.attrNames paletteLib.schemes));
-        default = defaults.scheme or null;
+        default = null;
         description = ''
-          Built-in color scheme preset. When `scheme`, `base16`, and `colors` are all unset,
-          themix defaults to `carbonfox` (dark) or `catppuccin-latte` (light).
+          Built-in color scheme preset. When `scheme`, `base16`, `base16File`, and `colors`
+          are all unset, themix defaults to `carbonfox` (dark) or `catppuccin-latte` (light).
         '';
       };
 
       name = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
-        default = defaults.name or null;
-        description = "Active theme identifier (defaults to `scheme` or `\"themix\"`).";
+        default = null;
+        description = "Active theme identifier (defaults to `scheme`, YAML name, or `\"themix\"`).";
       };
 
       polarity = lib.mkOption {
@@ -82,25 +136,34 @@ let
             "light"
           ]
         );
-        default = defaults.polarity or null;
-        description = "Theme polarity (`dark` or `light`). Defaults to the active scheme's polarity, or `dark`.";
+        default = null;
+        description = "Theme polarity (`dark` or `light`). Defaults to the active scheme/YAML polarity, or `dark`.";
       };
 
       base16 = lib.mkOption {
-        type = lib.types.attrsOf lib.types.str;
-        default = defaults.base16 or { };
+        type = base16AttrsType;
+        default = { };
         description = "Optional Base16 (`base00`..`base0F`) or Base24 (`base10`..`base17`) hex palette.";
       };
 
+      base16File = lib.mkOption {
+        type = lib.types.nullOr (lib.types.either lib.types.path lib.types.str);
+        default = null;
+        description = ''
+          Optional path to a Base16/Base24 YAML scheme file (e.g. from `pkgs.base16-schemes`
+          or tinted-theming). Layered above `scheme` and below `base16` and `colors`.
+        '';
+      };
+
       colors = lib.mkOption {
-        type = lib.types.attrsOf lib.types.str;
-        default = defaults.colors or { };
-        description = "Semantic and base ANSI hex color palette overrides (leading '#' optional).";
+        type = lib.types.attrsOf hexColorType;
+        default = { };
+        description = "Semantic, ANSI, or custom hex color palette overrides (leading '#' optional).";
       };
 
       bright = lib.mkOption {
-        type = lib.types.attrsOf lib.types.str;
-        default = defaults.bright or { };
+        type = brightAttrsType;
+        default = { };
         description = "Bright ANSI hex color overrides (derived automatically when omitted).";
       };
 
@@ -110,10 +173,9 @@ let
           "wrapper"
           "none"
         ];
-        default = defaults.defaultAppMode or "hjem";
+        default = "hjem";
         description = ''
-          Default delivery mode for application targets (`btop`, `ghostty`, `imv`,
-          `lazygit`, `mpv`, `niri`, `yazi`, `zathura`). Set to `"wrapper"` if you wrap
+          Default delivery mode for application targets. Set to `"wrapper"` if you wrap
           your apps and do not want Hjem writing `~/.config` files.
         '';
       };
@@ -121,7 +183,7 @@ let
       hjem = {
         autoInclude = lib.mkOption {
           type = lib.types.bool;
-          default = defaultHjem.autoInclude or false;
+          default = false;
           description = ''
             Global default for whether Hjem targets write/prepend include lines into
             main user config files (e.g. `ghostty/config`, `gtk-3.0/gtk.css`, `mpv/mpv.conf`).
@@ -132,64 +194,49 @@ let
       };
 
       fonts = {
-        monospace = mkFontOption {
-          description = "Monospace font";
-          defaults = defaultFonts.monospace or { };
-        };
-
-        sansSerif = mkFontOption {
-          description = "Sans-serif UI font";
-          defaults = defaultFonts.sansSerif or { };
-        };
-
-        serif = mkFontOption {
-          description = "Serif font";
-          defaults = defaultFonts.serif or { };
-        };
-
-        emoji = mkFontOption {
-          description = "Emoji font";
-          defaults = defaultFonts.emoji or { };
-        };
+        monospace = mkFontOption "Monospace font";
+        sansSerif = mkFontOption "Sans-serif UI font";
+        serif = mkFontOption "Serif font";
+        emoji = mkFontOption "Emoji font";
       };
 
       cursor = {
         package = lib.mkOption {
           type = lib.types.nullOr lib.types.package;
-          default = defaultCursor.package or null;
+          default = null;
           description = "Cursor theme package.";
         };
 
         name = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
-          default = defaultCursor.name or null;
+          default = null;
           description = "Cursor theme name.";
         };
 
         size = lib.mkOption {
-          type = lib.types.nullOr lib.types.int;
-          default = defaultCursor.size or null;
+          type = lib.types.nullOr lib.types.ints.positive;
+          default = null;
           description = "Cursor size in pixels.";
         };
       };
 
       opacity = {
         terminal = lib.mkOption {
-          type = lib.types.nullOr lib.types.float;
-          default = defaultOpacity.terminal or null;
+          type = lib.types.nullOr (lib.types.numbers.between 0.0 1.0);
+          default = null;
           description = "Background opacity for terminal targets (0.0 to 1.0).";
         };
       };
 
       resolved = lib.mkOption {
-        type = lib.types.attrsOf lib.types.anything;
+        type = lib.types.lazyAttrsOf lib.types.raw;
         readOnly = true;
         description = "Normalized theme palette, tokens, and color helpers.";
       };
 
       wrapperModules = lib.mkOption {
-        type = lib.types.attrsOf lib.types.unspecified;
-        readOnly = true;
+        type = lib.types.lazyAttrsOf lib.types.unspecified;
+        default = { };
         description = ''
           Enabled targets' `lassulus/wrappers`-compatible Nix modules,
           ready to import individually or merge into wrapper configurations.
@@ -197,40 +244,7 @@ let
         '';
       };
 
-      targets = lib.mapAttrs (
-        targetName: target:
-        let
-          targetDefaults = defaultTargets.${targetName} or { };
-          extraOptions =
-            if target ? options then
-              target.options {
-                inherit lib;
-                defaults = targetDefaults;
-              }
-            else
-              { };
-        in
-        {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = targetDefaults.enable or false;
-            description = "Enable the ${targetName} theme target.";
-          };
-
-          mode = lib.mkOption {
-            type = lib.types.enum target.modes;
-            default = targetDefaults.mode or target.defaultMode;
-            description = "Delivery mode for the ${targetName} target.";
-          };
-
-          output = lib.mkOption {
-            type = lib.types.attrsOf lib.types.anything;
-            readOnly = true;
-            description = "Pure generated outputs for the ${targetName} target.";
-          };
-        }
-        // extraOptions
-      ) targets;
+      targets = lib.mapAttrs mkTargetOption targets;
     };
 
   hasCursorConfigured =
@@ -256,25 +270,79 @@ let
         "emoji"
       ];
 
-  # Compute `themix.targets.<name>.{enable,mode}` defaults from `autoEnable` and `defaultAppMode`.
-  mkTargetDefaults =
+  # Wrap inherited NixOS values at priority 1200:
+  # beats `mkOptionDefault` (1500), yields to `mkDefault` (1000) and user overrides (100).
+  mkInherit = lib.mapAttrsRecursiveCond (as: !(lib.isDerivation as) && !(as ? _type)) (
+    _: lib.mkOverride 1200
+  );
+
+  # Inherit `osConfig.themix` into Hjem using NixOS module priorities.
+  mkOsInheritance =
+    osDefaults: targetNames:
+    let
+      inheritedScalars = lib.filterAttrs (
+        k: _:
+        builtins.elem k [
+          "enable"
+          "autoEnable"
+          "scheme"
+          "name"
+          "polarity"
+          "base16"
+          "base16File"
+          "colors"
+          "bright"
+          "defaultAppMode"
+          "fonts"
+          "cursor"
+          "opacity"
+        ]
+      ) osDefaults;
+
+      inheritedHjem = lib.optionalAttrs (osDefaults ? hjem && osDefaults.hjem ? autoInclude) {
+        hjem.autoInclude = osDefaults.hjem.autoInclude;
+      };
+
+      osTargets = osDefaults.targets or { };
+      inheritedTargets = lib.optionalAttrs (osTargets != { }) {
+        targets = lib.genAttrs (lib.filter (n: osTargets ? ${n}) targetNames) (
+          n: builtins.removeAttrs osTargets.${n} [ "output" ]
+        );
+      };
+    in
+    mkInherit (inheritedScalars // inheritedHjem // inheritedTargets);
+
+  # Compute `enable` and `mode` defaults for a single target under `autoEnable` and `defaultAppMode`.
+  mkSingleTargetDefaults =
     {
       cfg,
-      targets,
+      name,
+      target,
       isRoot ? true,
       osDefaults ? { },
       serviceEnabled ? _: false,
     }:
     let
-      shouldApplyAutoEnableFor =
-        name:
+      modes = target.modes or [ "none" ];
+      osHasTarget = (osDefaults.targets or { }) ? ${name};
+
+      # When NixOS already ran autoEnable, preserve its per-target opt-outs unless
+      # Hjem newly configured cursor/fonts that NixOS did not have.
+      newlyConfiguredInHjem =
+        !isRoot
+        && (
+          ((target.requiresCursor or false) && hasCursorConfigured cfg && !(hasCursorConfigured osDefaults))
+          || ((target.requiresFonts or false) && hasFontsConfigured cfg && !(hasFontsConfigured osDefaults))
+        );
+
+      shouldApplyAutoEnable =
         cfg.autoEnable
-        && (isRoot || !(osDefaults.autoEnable or false) || !(osDefaults.targets.${name} or { } ? enable));
+        && (isRoot || !(osDefaults.autoEnable or false) || !osHasTarget || newlyConfiguredInHjem);
+
       shouldApplyAppMode =
-        isRoot || !(osDefaults ? targets) || (cfg.defaultAppMode != (osDefaults.defaultAppMode or "hjem"));
+        isRoot || !osHasTarget || (cfg.defaultAppMode != (osDefaults.defaultAppMode or "hjem"));
 
       targetEligibleForAutoEnable =
-        target:
         if !(target.autoEnable or true) then
           false
         else if (target.requiresCursor or false) && !(hasCursorConfigured cfg) then
@@ -286,15 +354,32 @@ let
         else
           true;
     in
+    {
+      enable = lib.mkIf (shouldApplyAutoEnable && targetEligibleForAutoEnable) (lib.mkDefault true);
+    }
+    // lib.optionalAttrs ((target.isApp or false) && builtins.elem cfg.defaultAppMode modes) {
+      mode = lib.mkIf shouldApplyAppMode (lib.mkDefault cfg.defaultAppMode);
+    };
+
+  mkTargetDefaults =
+    {
+      cfg,
+      targets,
+      isRoot ? true,
+      osDefaults ? { },
+      serviceEnabled ? _: false,
+    }:
     lib.mapAttrs (
       name: target:
-      {
-        enable = lib.mkIf (shouldApplyAutoEnableFor name && targetEligibleForAutoEnable target) (
-          lib.mkDefault true
-        );
-      }
-      // lib.optionalAttrs ((target.isApp or false) && builtins.elem cfg.defaultAppMode target.modes) {
-        mode = lib.mkIf shouldApplyAppMode (lib.mkDefault cfg.defaultAppMode);
+      mkSingleTargetDefaults {
+        inherit
+          cfg
+          name
+          target
+          isRoot
+          osDefaults
+          serviceEnabled
+          ;
       }
     ) targets;
 
@@ -306,6 +391,7 @@ let
         scheme
         polarity
         base16
+        base16File
         colors
         bright
         fonts
@@ -316,8 +402,14 @@ let
 in
 {
   inherit
+    hexColorType
     mkCoreOptions
+    mkInherit
+    mkOsInheritance
+    mkSingleTargetDefaults
     mkTargetDefaults
+    mkTargetOption
+    resolveAutoInclude
     resolveFromConfig
     ;
 }

@@ -6,31 +6,30 @@
     "none"
   ];
   defaultMode = "both";
+  supportsAutoInclude = true;
+  autoIncludeDescription = ''
+    Override `themix.hjem.autoInclude` for GTK. When true, prepends
+    `@import url("themix.css");` to `gtk-{3,4}.0/gtk.css`.
+  '';
 
   options =
-    {
-      lib,
-      defaults ? { },
-    }:
-    let
-      defaultHjem = defaults.hjem or { };
-    in
+    { lib, ... }:
     {
       applyCss = lib.mkOption {
         type = lib.types.bool;
-        default = defaults.applyCss or true;
+        default = true;
         description = "Generate palette CSS overrides for GTK 3 and GTK 4.";
       };
 
       themeName = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
-        default = defaults.themeName or null;
+        default = null;
         description = "Optional `gtk-theme-name` (e.g. `\"adw-gtk3-dark\"` or `\"Adwaita\"`).";
       };
 
       dconf = lib.mkOption {
         type = lib.types.bool;
-        default = defaults.dconf or true;
+        default = true;
         description = ''
           Configure `org/gnome/desktop/interface.color-scheme` via NixOS `programs.dconf`
           so GTK 4 / libadwaita apps respect dark/light polarity out of the box.
@@ -38,18 +37,9 @@
       };
 
       hjem = {
-        autoInclude = lib.mkOption {
-          type = lib.types.nullOr lib.types.bool;
-          default = defaultHjem.autoInclude or null;
-          description = ''
-            Override `themix.hjem.autoInclude` for GTK. When true, prepends
-            `@import url("themix.css");` to `gtk-{3,4}.0/gtk.css`.
-          '';
-        };
-
         manageSettings = lib.mkOption {
           type = lib.types.bool;
-          default = defaultHjem.manageSettings or true;
+          default = true;
           description = ''
             Write `gtk-{3,4}.0/settings.ini` with `lib.mkDefault` in Hjem mode.
             Disable if you manage `settings.ini` outside Nix or via a conflicting tool.
@@ -64,21 +54,19 @@
       pkgs,
       theme,
       cfg,
-      hjemAutoInclude ? false,
+      autoInclude ? false,
       ...
     }:
     let
       iniFmt = pkgs.formats.ini { };
       c = theme.colors;
+      inherit (theme) on;
       sans = theme.fonts.sansSerif or { };
       cursor = theme.cursor or { };
       applyCss = cfg.applyCss or true;
       themeName = cfg.themeName or null;
       enableDconf = cfg.dconf or true;
-      cfgHjem = cfg.hjem or { };
-      autoInclude =
-        if (cfgHjem.autoInclude or null) != null then cfgHjem.autoInclude else hjemAutoInclude;
-      manageSettings = cfgHjem.manageSettings or true;
+      manageSettings = (cfg.hjem or { }).manageSettings or true;
 
       fontName =
         if (sans.name or null) != null then
@@ -128,23 +116,23 @@
         @define-color sidebar_fg_color ${c.foreground};
         @define-color accent_bg_color ${c.accent};
         @define-color accent_color ${c.accent};
-        @define-color accent_fg_color ${c.bg0};
+        @define-color accent_fg_color ${on.accent};
         @define-color destructive_bg_color ${c.red};
         @define-color destructive_color ${c.red};
-        @define-color destructive_fg_color ${c.bg0};
+        @define-color destructive_fg_color ${on.red};
         @define-color warning_bg_color ${c.yellow};
         @define-color warning_color ${c.yellow};
-        @define-color warning_fg_color ${c.bg0};
+        @define-color warning_fg_color ${on.yellow};
         @define-color success_bg_color ${c.green};
         @define-color success_color ${c.green};
-        @define-color success_fg_color ${c.bg0};
+        @define-color success_fg_color ${on.green};
 
         @define-color theme_bg_color ${c.background};
         @define-color theme_fg_color ${c.foreground};
         @define-color theme_base_color ${c.bg0};
         @define-color theme_text_color ${c.foreground};
         @define-color theme_selected_bg_color ${c.selection};
-        @define-color theme_selected_fg_color ${c.fg0};
+        @define-color theme_selected_fg_color ${on.selection};
         @define-color insensitive_bg_color ${c.surface};
         @define-color insensitive_fg_color ${c.muted};
         @define-color borders ${c.border};

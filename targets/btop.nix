@@ -6,33 +6,21 @@
   ];
   defaultMode = "hjem";
   isApp = true;
+  supportsAutoInclude = true;
+  autoIncludeDescription = ''
+    Override `themix.hjem.autoInclude` for btop. When true, prepends
+    `color_theme = "themix"` to `xdg.config.files."btop/btop.conf".text`.
+    Note: btop writes back to `btop.conf` on exit, so leaving this false
+    (and picking the `themix` theme in btop or using `wrapper` mode) avoids read-only errors.
+  '';
 
   options =
-    {
-      lib,
-      defaults ? { },
-    }:
-    let
-      defaultHjem = defaults.hjem or { };
-    in
+    { lib, ... }:
     {
       transparent = lib.mkOption {
         type = lib.types.bool;
-        default = defaults.transparent or false;
+        default = false;
         description = "Leave `main_bg` empty so btop inherits terminal transparency.";
-      };
-
-      hjem = {
-        autoInclude = lib.mkOption {
-          type = lib.types.nullOr lib.types.bool;
-          default = defaultHjem.autoInclude or null;
-          description = ''
-            Override `themix.hjem.autoInclude` for btop. When true, prepends
-            `color_theme = "themix"` to `xdg.config.files."btop/btop.conf".text`.
-            Note: btop writes back to `btop.conf` on exit, so leaving this false
-            (and picking the `themix` theme in btop or using `wrapper` mode) avoids read-only errors.
-          '';
-        };
       };
     };
 
@@ -42,15 +30,13 @@
       pkgs,
       theme,
       cfg,
-      hjemAutoInclude ? false,
+      autoInclude ? false,
       ...
     }:
     let
       c = theme.colors;
       b = theme.bright;
       transparent = cfg.transparent or false;
-      cfgAutoInclude = (cfg.hjem or { }).autoInclude or null;
-      autoInclude = if cfgAutoInclude != null then cfgAutoInclude else hjemAutoInclude;
 
       entries = {
         main_bg = if transparent then "" else c.background;

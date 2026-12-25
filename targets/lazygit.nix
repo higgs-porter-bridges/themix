@@ -6,29 +6,13 @@
   ];
   defaultMode = "hjem";
   isApp = true;
-
-  options =
-    {
-      lib,
-      defaults ? { },
-    }:
-    let
-      defaultHjem = defaults.hjem or { };
-    in
-    {
-      hjem = {
-        autoInclude = lib.mkOption {
-          type = lib.types.nullOr lib.types.bool;
-          default = defaultHjem.autoInclude or null;
-          description = ''
-            Override `themix.hjem.autoInclude` for lazygit. When true, writes
-            `xdg.config.files."lazygit/config.yml".source` with `lib.mkDefault`.
-            When false, only writes the sidecar `lazygit/themix.yml` (which you can
-            layer via `LG_CONFIG_FILE="$HOME/.config/lazygit/themix.yml,$HOME/.config/lazygit/config.yml"`).
-          '';
-        };
-      };
-    };
+  supportsAutoInclude = true;
+  autoIncludeDescription = ''
+    Override `themix.hjem.autoInclude` for lazygit. When true, writes
+    `xdg.config.files."lazygit/config.yml".source` with `lib.mkDefault`.
+    When false, only writes the sidecar `lazygit/themix.yml` (which you can
+    layer via `LG_CONFIG_FILE="$HOME/.config/lazygit/themix.yml,$HOME/.config/lazygit/config.yml"`).
+  '';
 
   generate =
     {
@@ -36,14 +20,12 @@
       pkgs,
       theme,
       cfg,
-      hjemAutoInclude ? false,
+      autoInclude ? false,
       ...
     }:
     let
       yamlFmt = pkgs.formats.yaml { };
       c = theme.colors;
-      cfgAutoInclude = (cfg.hjem or { }).autoInclude or null;
-      autoInclude = if cfgAutoInclude != null then cfgAutoInclude else hjemAutoInclude;
 
       guiTheme = {
         activeBorderColor = [

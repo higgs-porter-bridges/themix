@@ -8,18 +8,12 @@
   defaultMode = "both";
 
   options =
-    {
-      lib,
-      defaults ? { },
-    }:
-    let
-      defaultHjem = defaults.hjem or { };
-    in
+    { lib, ... }:
     {
       hjem = {
         manageConfig = lib.mkOption {
           type = lib.types.bool;
-          default = defaultHjem.manageConfig or true;
+          default = true;
           description = ''
             Write `qt5ct/qt5ct.conf` and `qt6ct/qt6ct.conf` with `lib.mkDefault` in Hjem mode.
             Disable if you manage `qt5ct.conf`/`qt6ct.conf` yourself and only want the color scheme files.
@@ -119,7 +113,7 @@
 
       qtctSettings = {
         Appearance = {
-          color_scheme_path = toString colorSchemeFile;
+          color_scheme_path = "${colorSchemeFile}";
           custom_palette = true;
           style = "Fusion";
         };

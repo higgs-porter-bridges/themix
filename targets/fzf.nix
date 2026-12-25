@@ -7,14 +7,11 @@
   defaultMode = "nixos";
 
   options =
-    {
-      lib,
-      defaults ? { },
-    }:
+    { lib, ... }:
     {
       useOptsFile = lib.mkOption {
         type = lib.types.bool;
-        default = defaults.useOptsFile or true;
+        default = true;
         description = ''
           Export `FZF_DEFAULT_OPTS_FILE` instead of `FZF_DEFAULT_OPTS` so user
           `FZF_DEFAULT_OPTS` (layout, height, bindings) layer cleanly on top without clashing.
@@ -47,7 +44,7 @@
         "fg+" = c.fg0;
         prompt = c.accent;
         "hl+" = c.red;
-        border = c.border;
+        inherit (c) border;
       };
 
       colorSpec = lib.concatStringsSep "," (lib.mapAttrsToList (k: v: "${k}:${v}") colors);
@@ -57,7 +54,7 @@
       envVars =
         if useOptsFile then
           {
-            FZF_DEFAULT_OPTS_FILE = lib.mkDefault (toString optsFile);
+            FZF_DEFAULT_OPTS_FILE = lib.mkDefault "${optsFile}";
           }
         else
           {

@@ -6,6 +6,12 @@
   ];
   defaultMode = "hjem";
   isApp = true;
+  supportsAutoInclude = true;
+  autoIncludeDescription = ''
+    Override `themix.hjem.autoInclude` for Yazi. When true, writes
+    `xdg.config.files."yazi/theme.toml"` selecting the `themix` flavor with `lib.mkDefault`.
+    When false, only writes the clash-free flavor at `yazi/flavors/themix.yazi/flavor.toml`.
+  '';
 
   generate =
     {
@@ -13,11 +19,13 @@
       pkgs,
       theme,
       cfg,
+      autoInclude ? false,
       ...
     }:
     let
       tomlFmt = pkgs.formats.toml { };
       c = theme.colors;
+      inherit (theme) on;
 
       settings = {
         mgr = {
@@ -25,7 +33,7 @@
             fg = c.cyan;
           };
           hovered = {
-            fg = c.fg0;
+            fg = on.selection;
             bg = c.selection;
             bold = true;
           };
@@ -56,15 +64,15 @@
             bg = c.accent;
           };
           count_copied = {
-            fg = c.bg0;
+            fg = on.green;
             bg = c.green;
           };
           count_cut = {
-            fg = c.bg0;
+            fg = on.red;
             bg = c.red;
           };
           count_selected = {
-            fg = c.bg0;
+            fg = on.accent;
             bg = c.accent;
           };
           border_style = {
@@ -74,7 +82,7 @@
 
         tabs = {
           active = {
-            fg = c.bg0;
+            fg = on.accent;
             bg = c.accent;
             bold = true;
           };
@@ -86,7 +94,7 @@
 
         mode = {
           normal_main = {
-            fg = c.bg0;
+            fg = on.accent;
             bg = c.accent;
             bold = true;
           };
@@ -95,7 +103,7 @@
             bg = c.surface;
           };
           select_main = {
-            fg = c.bg0;
+            fg = on.magenta;
             bg = c.magenta;
             bold = true;
           };
@@ -104,7 +112,7 @@
             bg = c.surface;
           };
           unset_main = {
-            fg = c.bg0;
+            fg = on.red;
             bg = c.red;
             bold = true;
           };
@@ -164,7 +172,7 @@
             fg = c.accent;
           };
           active = {
-            fg = c.fg0;
+            fg = on.selection;
             bg = c.selection;
             bold = true;
           };
@@ -185,7 +193,7 @@
             fg = c.foreground;
           };
           btn_yes = {
-            fg = c.bg0;
+            fg = on.accent;
             bg = c.accent;
             bold = true;
           };
@@ -236,7 +244,7 @@
             fg = c.foreground;
           };
           hovered = {
-            fg = c.fg0;
+            fg = on.selection;
             bg = c.selection;
             bold = true;
           };
@@ -247,7 +255,14 @@
         };
       };
 
-      themeFile = tomlFmt.generate "themix-yazi-theme.toml" settings;
+      flavorFile = tomlFmt.generate "themix-yazi-flavor.toml" settings;
+      themeFile = flavorFile;
+      flavorSelectorFile = tomlFmt.generate "themix-yazi-theme.toml" {
+        flavor = {
+          dark = "themix";
+          light = "themix";
+        };
+      };
 
       wrapperModule = {
         theme = lib.mapAttrsRecursive (_: lib.mkDefault) settings;
@@ -257,7 +272,9 @@
       output = {
         inherit
           settings
+          flavorFile
           themeFile
+          flavorSelectorFile
           wrapperModule
           ;
       };
@@ -267,7 +284,14 @@
       nixos = { };
 
       hjem = lib.mkIf (cfg.mode == "hjem") {
-        xdg.config.files."yazi/theme.toml".source = lib.mkDefault themeFile;
+        xdg.config.files = lib.mkMerge [
+          {
+            "yazi/flavors/themix.yazi/flavor.toml".source = flavorFile;
+          }
+          (lib.mkIf autoInclude {
+            "yazi/theme.toml".source = lib.mkDefault flavorSelectorFile;
+          })
+        ];
       };
     };
 }

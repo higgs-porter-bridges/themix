@@ -6,27 +6,11 @@
   ];
   defaultMode = "hjem";
   isApp = true;
-
-  options =
-    {
-      lib,
-      defaults ? { },
-    }:
-    let
-      defaultHjem = defaults.hjem or { };
-    in
-    {
-      hjem = {
-        autoInclude = lib.mkOption {
-          type = lib.types.nullOr lib.types.bool;
-          default = defaultHjem.autoInclude or null;
-          description = ''
-            Override `themix.hjem.autoInclude` for Zathura. When true, prepends
-            `include themix` to `xdg.config.files."zathura/zathurarc".text`.
-          '';
-        };
-      };
-    };
+  supportsAutoInclude = true;
+  autoIncludeDescription = ''
+    Override `themix.hjem.autoInclude` for Zathura. When true, prepends
+    `include themix` to `xdg.config.files."zathura/zathurarc".text`.
+  '';
 
   generate =
     {
@@ -34,13 +18,11 @@
       pkgs,
       theme,
       cfg,
-      hjemAutoInclude ? false,
+      autoInclude ? false,
       ...
     }:
     let
       c = theme.colors;
-      cfgAutoInclude = (cfg.hjem or { }).autoInclude or null;
-      autoInclude = if cfgAutoInclude != null then cfgAutoInclude else hjemAutoInclude;
 
       settings = {
         default-bg = c.background;
