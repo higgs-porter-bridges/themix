@@ -45,4 +45,4 @@ Available at `config.themix.targets.mpv.output` (`settings`, `confText`, `confFi
 
 ---
 
-[← All targets](README.md) · [Docs home](../README.md)
+[← All targets](index.md) · [Docs home](../index.md)

@@ -57,4 +57,4 @@ All live under `themix.targets.alacritty`:
 
 ---
 
-[← All targets](README.md) · [Docs home](../README.md)
+[← All targets](index.md) · [Docs home](../index.md)

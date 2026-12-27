@@ -84,8 +84,8 @@ If you already use [Hjem](https://github.com/feel-co/hjem) in your NixOS configu
 
 - Pick your palette, fonts, cursor, and opacity in [Colors & Appearance](colors-and-themes.md).
 - See how NixOS, wrappers, and Hjem fit together in [Delivery Modes](delivery-modes.md).
-- Check the page for your favorite app in the [Targets Reference](targets/README.md).
+- Check the page for your favorite app in the [Targets Reference](targets/index.md).
 
 ---
 
-[Docs home](README.md) · [Colors & Appearance →](colors-and-themes.md)
+[Docs home](index.md) · [Colors & Appearance →](colors-and-themes.md)

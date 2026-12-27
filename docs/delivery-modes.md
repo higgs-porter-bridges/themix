@@ -57,7 +57,7 @@ When a target runs in `hjem` mode, `themix.hjem.autoInclude` defaults to `false`
 
 That means app targets **only write their own standalone theme file** — such as `ghostty/themix.conf`, `btop/themes/themix.theme`, or `waybar/themix.css` — and **never touch your main config files** (`ghostty/config`, `btop/btop.conf`, `style.css`, etc.). You won't get sudden conflicts with existing files or hand-managed dotfiles.
 
-Each target's page under [Targets Reference](targets/README.md) shows the exact file it creates and the one line to add if you include it yourself.
+Each target's page under [Targets Reference](targets/index.md) shows the exact file it creates and the one line to add if you include it yourself.
 
 ### Opting into automatic includes
 

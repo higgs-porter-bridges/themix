@@ -50,4 +50,4 @@ Available at `config.themix.targets.starship.output` (`palette`, `settings`, `co
 
 ---
 
-[← All targets](README.md) · [Docs home](../README.md)
+[← All targets](index.md) · [Docs home](../index.md)

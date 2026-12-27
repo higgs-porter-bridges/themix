@@ -57,4 +57,4 @@ When using `config.themix.wrapperModules.niri`, import it **before** your own ov
 
 ---
 
-[← All targets](README.md) · [Docs home](../README.md)
+[← All targets](index.md) · [Docs home](../index.md)

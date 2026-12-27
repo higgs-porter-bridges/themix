@@ -30,6 +30,60 @@
         default = self.hjemModules.themix;
       };
 
+      packages = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          eval = nixpkgs.lib.evalModules {
+            specialArgs = {
+              inherit pkgs;
+            };
+            modules = [
+              self.nixosModules.default
+              {
+                _module.check = false;
+              }
+            ];
+          };
+          srcPrefix = "${toString self}/";
+          optionsDoc = pkgs.nixosOptionsDoc {
+            options = {
+              inherit (eval.options) themix;
+            };
+            transformOptions =
+              opt:
+              opt
+              // {
+                declarations = map (
+                  decl:
+                  let
+                    declStr = toString decl;
+                  in
+                  if nixpkgs.lib.hasPrefix srcPrefix declStr then
+                    let
+                      rel = nixpkgs.lib.removePrefix srcPrefix declStr;
+                    in
+                    {
+                      name = rel;
+                      url = "https://github.com/higgs-porter-bridges/themix/blob/master/${rel}";
+                    }
+                  else
+                    decl
+                ) opt.declarations;
+              };
+          };
+        in
+        {
+          docs = pkgs.runCommand "themix-docs" { nativeBuildInputs = [ pkgs.ndg ]; } ''
+            ndg -c ${./ndg.toml} html \
+              --input-dir ${./docs} \
+              --output-dir "$out" \
+              --module-options "${optionsDoc.optionsJSON}/share/doc/nixos/options.json" \
+              --revision master
+          '';
+        }
+      );
+
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
 
       devShells = forAllSystems (
@@ -40,6 +94,7 @@
         {
           default = pkgs.mkShellNoCC {
             packages = with pkgs; [
+              ndg
               nixfmt
               deadnix
               statix

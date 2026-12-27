@@ -1,0 +1,54 @@
+input_dir = "docs"
+output_dir = "build"
+
+title = "themix"
+footer_text = "themix — Minimal NixOS theming without Home Manager"
+
+generate_anchors = true
+highlight_code = true
+revision = "master"
+
+[index]
+use_readme = false
+generate_fallback = true
+
+[search]
+enable = true
+max_heading_level = 3
+
+[sidebar]
+ordering = "custom"
+
+[[sidebar.matches]]
+path = "index.md"
+new_title = "Overview"
+position = 1
+
+[[sidebar.matches]]
+path = "getting-started.md"
+position = 2
+
+[[sidebar.matches]]
+path = "colors-and-themes.md"
+position = 3
+
+[[sidebar.matches]]
+path = "delivery-modes.md"
+position = 4
+
+[[sidebar.matches]]
+path = "custom-targets.md"
+position = 5
+
+[[sidebar.matches]]
+path = "targets/index.md"
+new_title = "Targets Reference"
+position = 10
+
+[[sidebar.matches]]
+path.regex = "^targets/.*\\.md$"
+position = 20
+
+[sidebar.options]
+depth = 2
+ordering = "alphabetical"

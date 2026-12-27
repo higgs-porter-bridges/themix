@@ -46,4 +46,4 @@ The standalone config file (`mako/themix` and `output.configFile`) includes the 
 
 ---
 
-[← All targets](README.md) · [Docs home](../README.md)
+[← All targets](index.md) · [Docs home](../index.md)

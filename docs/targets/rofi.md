@@ -47,4 +47,4 @@ Available at `config.themix.targets.rofi.output` (`rasiText`, `themeFile`, and `
 
 ---
 
-[← All targets](README.md) · [Docs home](../README.md)
+[← All targets](index.md) · [Docs home](../index.md)

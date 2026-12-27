@@ -78,4 +78,4 @@ If you use Hjem standalone (without NixOS), use `inputs.themix.lib.mkHjemTargetM
 
 ---
 
-[← Delivery Modes](delivery-modes.md) · [Targets Reference →](targets/README.md)
+[← Delivery Modes](delivery-modes.md) · [Targets Reference →](targets/index.md)

@@ -65,4 +65,4 @@ All live under `themix.targets.gtk`:
 
 ---
 
-[← All targets](README.md) · [Docs home](../README.md)
+[← All targets](index.md) · [Docs home](../index.md)

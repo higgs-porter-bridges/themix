@@ -54,4 +54,4 @@ Available at `config.themix.targets.yazi.output` (`settings`, `flavorFile`, `the
 
 ---
 
-[← All targets](README.md) · [Docs home](../README.md)
+[← All targets](index.md) · [Docs home](../index.md)

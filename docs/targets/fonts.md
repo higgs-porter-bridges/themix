@@ -44,4 +44,4 @@ If a font role only sets `size` (no `package` or `name`), it won't trigger auto-
 
 ---
 
-[← All targets](README.md) · [Docs home](../README.md)
+[← All targets](index.md) · [Docs home](../index.md)

@@ -66,4 +66,4 @@ Each target in themix has its own page describing what gets themed, how to enabl
 
 ---
 
-[← Docs home](../README.md)
+[← Docs home](../index.md)

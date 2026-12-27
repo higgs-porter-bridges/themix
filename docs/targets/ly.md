@@ -38,4 +38,4 @@ Colors are formatted for **Ly 1.5+** (`0x00RRGGBB` for normal text and `0x01RRGG
 
 ---
 
-[← All targets](README.md) · [Docs home](../README.md)
+[← All targets](index.md) · [Docs home](../index.md)

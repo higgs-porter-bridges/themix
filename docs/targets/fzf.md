@@ -40,4 +40,4 @@ Available at `config.themix.targets.fzf.output` (`colors`, `colorSpec`, `opts`, 
 
 ---
 
-[← All targets](README.md) · [Docs home](../README.md)
+[← All targets](index.md) · [Docs home](../index.md)

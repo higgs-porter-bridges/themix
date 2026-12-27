@@ -52,4 +52,4 @@ Available at `config.themix.targets.tmux.output` (`confText`, `confFile`, and `w
 
 ---
 
-[← All targets](README.md) · [Docs home](../README.md)
+[← All targets](index.md) · [Docs home](../index.md)

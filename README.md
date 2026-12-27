@@ -46,13 +46,13 @@ Then import the NixOS module and pick a look:
 
 ## Documentation
 
-Start with the [documentation guide](docs/README.md):
+Read the full searchable docs site at **[higgs-porter-bridges.github.io/themix](https://higgs-porter-bridges.github.io/themix/)** or browse the Markdown directly in [docs/](docs/index.md):
 
 - **[Getting Started](docs/getting-started.md)** — installation, enabling targets, and optional Hjem fallback
 - **[Colors & Appearance](docs/colors-and-themes.md)** — built-in schemes (from official NixOS packages), Base16/YAML themes, custom colors, fonts, cursor, and opacity
 - **[Delivery Modes](docs/delivery-modes.md)** — NixOS first, wrappers second, Hjem as fallback, plus pure outputs
 - **[Custom Targets](docs/custom-targets.md)** — theming apps themix doesn't cover yet
-- **[Targets Reference](docs/targets/README.md)** — a dedicated guide for each of the 28 built-in targets
+- **[Targets Reference](docs/targets/index.md)** — a dedicated guide for each of the 28 built-in targets
 
 ## Supported Targets
 

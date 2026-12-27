@@ -22,8 +22,8 @@ Everything in themix flows through three simple ideas:
 
 ## Targets
 
-Browse every supported app and system component in the **[Targets Reference](targets/README.md)**, where each target has its own page explaining what gets themed, how to enable it, and how to plug it into your setup.
+Browse every supported app and system component in the **[Targets Reference](targets/index.md)**, where each target has its own page explaining what gets themed, how to enable it, and how to plug it into your setup.
 
 ---
 
-[Back to repository README](../README.md)
+[Back to GitHub repository](https://github.com/higgs-porter-bridges/themix)
