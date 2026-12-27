@@ -1,57 +1,24 @@
 # Yazi
 
-Themes the Yazi terminal file manager with a complete, matching color palette across tabs, modes, status bars, and popups.
+Themes the Yazi terminal file manager.
 
-| | |
-| --- | --- |
-| **Target name** | `yazi` |
-| **Modes** | `nixos` (default), `wrapper`, `hjem`, `none` |
-| **Auto-enabled** | When `programs.yazi.enable = true` |
-| **Supports `autoInclude`** | Yes *(when using `hjem` mode)* |
+- **Target:** `themix.targets.yazi`
+- **Modes:** `nixos` (default), `wrapper`, `hjem`, `none`
+- **Auto-enable:** when `programs.yazi.enable = true`
 
-## What gets themed
+## What it sets
 
-- File list: current directory path, hovered item, borders, search highlights, and copy/cut/mark/select markers and counters
-- Tabs and mode indicators (Normal, Select, Unset) with readable contrast
-- Status bar permissions and progress indicator
-- Input boxes, pickers, confirmation dialogs, key-hint overlay (`which`), notifications, and help menu
+Manager list (`mgr`), tabs, mode badges (`normal`, `select`, `unset`), status bar permissions and progress, input boxes, picker, confirmation dialogs, `which` key hints, notifications, and help menu.
 
-## How to enable
+## Modes
 
-With `themix.autoEnable = true`, `yazi` turns on automatically whenever `programs.yazi.enable = true` is set in NixOS. To enable it manually:
-
-```nix
-themix.targets.yazi.enable = true;
-```
-
-## Ways to use it
-
-### NixOS (default)
-
-Sets `programs.yazi.settings.theme` with low priority (which NixOS builds directly into your `yazi` package), so any individual color or style you override in `programs.yazi.settings.theme` still wins. No files are written into your home directory.
-
-### Wrapper
-
-Available at `config.themix.wrapperModules.yazi`, applying `theme` keys with low priority so you can tweak any single property (like turning off bold on hovered rows) without losing the rest. See [Delivery Modes](../delivery-modes.md#wrapped-apps-lassuluswrappers).
-
-### Hjem (fallback)
-
-Writes the standalone flavor to `~/.config/yazi/flavors/themix.yazi/flavor.toml` without touching your `yazi/theme.toml`.
-
-To activate it in your own `yazi/theme.toml`, add:
-
-```toml
-[flavor]
-dark = "themix"
-light = "themix"
-```
-
-With `autoInclude = true`, themix writes that `yazi/theme.toml` for you (at low priority, so your own `theme.toml` still wins).
-
-### Pure output
-
-Available at `config.themix.targets.yazi.output` (`settings`, `flavorFile`, `themeFile`, `flavorSelectorFile`, and `wrapperModule`).
-
----
-
-[← All targets](index.md) · [Docs home](../index.md)
+- **NixOS (`nixos`):** sets `programs.yazi.settings.theme` with `lib.mkDefault` (built directly into the NixOS `yazi` package).
+- **Wrapper (`wrapper`):** `config.themix.wrapperModules.yazi` sets `theme` with `lib.mkDefault`.
+- **Hjem (`hjem`):** writes `~/.config/yazi/flavors/themix.yazi/flavor.toml`. Enable manually in `yazi/theme.toml`:
+  ```toml
+  [flavor]
+  dark = "themix"
+  light = "themix"
+  ```
+  With `autoInclude = true`, writes `yazi/theme.toml` selecting the `themix` flavor (via `lib.mkDefault`).
+- **Output:** `config.themix.targets.yazi.output.{settings,flavorFile,themeFile,flavorSelectorFile,wrapperModule}`.

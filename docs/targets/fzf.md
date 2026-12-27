@@ -1,43 +1,21 @@
 # fzf
 
-Themes the `fzf` fuzzy finder globally through environment variables — without overwriting your own layout, height, or keybinding flags.
+Themes `fzf` colors via environment variables.
 
-| | |
-| --- | --- |
-| **Target name** | `fzf` |
-| **Modes** | `nixos` (default), `hjem`, `none` |
-| **Auto-enabled** | Yes (when `themix.autoEnable = true`) |
+- **Target:** `themix.targets.fzf`
+- **Modes:** `nixos` (default), `hjem`, `none`
+- **Auto-enable:** always (when `themix.autoEnable = true`)
 
-## What gets themed
+## What it sets
 
-Background, foreground, active line (`bg+` / `fg+`), prompt, pointer, marker, spinner, info text, header, borders, and match highlights.
+`--color=...` for `bg`, `bg+`, `fg`, `fg+`, `hl`, `hl+`, `prompt`, `pointer`, `marker`, `spinner`, `info`, `header`, and `border`.
 
-## How to enable
+## Modes
 
-With `themix.autoEnable = true`, `fzf` is already on. To enable it manually:
-
-```nix
-themix.targets.fzf.enable = true;
-```
-
-## Ways to use it
-
-### NixOS (default)
-
-Exports `FZF_DEFAULT_OPTS_FILE` in `environment.variables` (with low priority).
-
-### Hjem
-
-Exports `FZF_DEFAULT_OPTS_FILE` in `environment.sessionVariables` (with low priority).
-
-### Pure output
-
-Available at `config.themix.targets.fzf.output` (`colors`, `colorSpec`, `opts`, and `optsFile`).
+- **NixOS (`nixos`):** sets `environment.variables.FZF_DEFAULT_OPTS_FILE` (or `FZF_DEFAULT_OPTS` if `useOptsFile = false`) with `lib.mkDefault`.
+- **Hjem (`hjem`):** sets the same variable in `environment.sessionVariables` with `lib.mkDefault`.
+- **Output:** `config.themix.targets.fzf.output.{colors,colorSpec,opts,optsFile}`.
 
 ## Options
 
-- `themix.targets.fzf.useOptsFile` (default: `true`) — export `FZF_DEFAULT_OPTS_FILE` instead of `FZF_DEFAULT_OPTS`. Keeping this `true` lets your own `FZF_DEFAULT_OPTS` (layout, height, keybindings) layer cleanly on top without clashing. Set it to `false` only if you want `--color=...` exported directly in `FZF_DEFAULT_OPTS`.
-
----
-
-[← All targets](index.md) · [Docs home](../index.md)
+- `themix.targets.fzf.useOptsFile` (default: `true`) - export `FZF_DEFAULT_OPTS_FILE` instead of `FZF_DEFAULT_OPTS`, so user-defined `FZF_DEFAULT_OPTS` (layout, height, keybindings) still apply on top.

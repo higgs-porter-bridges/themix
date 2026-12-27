@@ -1,28 +1,26 @@
 # Delivery Modes
 
-themix tries to keep your home directory as clean as possible. Whenever a theme can be applied declaratively through NixOS itself or baked directly into a wrapped app, it does that first — and keeps [Hjem](https://github.com/feel-co/hjem) as a clean fallback.
+Targets default to the least intrusive delivery mechanism available:
 
-## Default Priority
+1. **NixOS (`nixos`)** - for system targets (`console`, `limine`, `ly`, `fonts`, `fzf`, `spicetify`) and apps with native `programs.*` modules (`bat`, `foot`, `lazygit`, `starship`, `tmux`, `yazi`). Writes nothing to `~`.
+2. **Wrappers (`wrapper`)** - default for remaining apps (`alacritty`, `btop`, `fuzzel`, `ghostty`, `helix`, `imv`, `kitty`, `mako`, `mpv`, `niri`, `rofi`, `waybar`, `zathura`). Exposes modules under `config.themix.wrapperModules.<name>` without writing files to `~`.
+3. **Hjem (`hjem`)** - fallback for user dotfiles when opted into (`mode = "hjem"` or `defaultAppMode = "hjem"`), and paired with NixOS (`mode = "both"`) for `cursor`, `gtk`, and `qt`.
 
-1. **Native NixOS (`nixos`)** — Used automatically whenever NixOS has a module or system option for the target. That covers system pieces (`console`, `limine`, `ly`, `fonts`, `fzf`, `spicetify`) as well as apps with native `programs.*` modules (`bat`, `foot`, `lazygit`, `starship`, `tmux`, `yazi`). No files written into your home directory.
-2. **Wrapped apps (`wrapper`)** — The default for app targets without a native NixOS settings module (`alacritty`, `btop`, `fuzzel`, `ghostty`, `helix`, `imv`, `kitty`, `mako`, `mpv`, `niri`, `rofi`, `waybar`, `zathura`). Themes are exposed under `config.themix.wrapperModules.<name>` so you can wrap each package directly without touching `~`.
-3. **Hjem (`hjem`)** — Used as a fallback when you explicitly switch an app to `mode = "hjem"` (or set `defaultAppMode = "hjem"`), and automatically paired with NixOS (`mode = "both"`) for `cursor`, `gtk`, and `qt` where NixOS alone doesn't cover toolkit or fallback icon files.
+Override any target with `themix.targets.<name>.mode = "...";`.
 
-You can always override any single target with `themix.targets.<name>.mode = "...";`, or use `mode = "none"` to only generate pure outputs.
-
-## All Available Modes
-
-| Mode | What it does |
+| Mode | Effect |
 | --- | --- |
-| `nixos` | Applies NixOS system or `programs.*` options. |
-| `wrapper` | Skips writing dotfiles to `~/.config` and lets you consume the theme through `config.themix.wrapperModules`. |
-| `hjem` | Writes theme files into your home directory via Hjem. |
-| `both` | Applies both NixOS and Hjem parts (used by `cursor`, `gtk`, and `qt`). |
-| `none` | Generates the theme outputs without applying anything to your system or home directory. |
+| `nixos` | Sets NixOS system or `programs.*` options. |
+| `wrapper` | Skips `~/.config` writes; consume via `config.themix.wrapperModules.<name>`. |
+| `hjem` | Writes theme files via Hjem. |
+| `both` | Applies both NixOS and Hjem outputs (`cursor`, `gtk`, `qt`). |
+| `none` | Generates `output.*` only; touches neither NixOS nor Hjem. |
 
-## Wrapped Apps (`lassulus/wrappers`)
+## Wrappers
 
-`themix.defaultAppMode` defaults to `"wrapper"`. It controls app targets that don't have a native NixOS `programs.*` module — targets with native NixOS modules stay on `"nixos"` unless you explicitly switch them.
+`themix.defaultAppMode` defaults to `"wrapper"` and applies to app targets without a native NixOS module. Native NixOS targets stay on `"nixos"` unless overridden per target.
+
+`config.themix.wrapperModules.<name>` is populated for every enabled wrapper-capable target regardless of its `mode`, so NixOS, wrapper, and Hjem targets can be mixed freely.
 
 ```nix
 { config, inputs, pkgs, ... }:
@@ -47,42 +45,26 @@ in
 }
 ```
 
-### Mixing modes freely
+## Hjem and `autoInclude`
 
-`config.themix.wrapperModules.<name>` is populated for **every enabled wrapper-capable target**, regardless of its `mode`. You can use native NixOS options for `foot` and `yazi`, wrap `ghostty` and `niri`, and fall back to Hjem for `btop` or `imv` all in the same config.
+`themix.hjem.autoInclude` defaults to `false`. App targets in `hjem` mode only write separate sidecar files (such as `ghostty/themix.conf` or `waybar/themix.css`) and do not modify main config files (`ghostty/config`, `waybar/style.css`, etc.).
 
-## Hjem Fallback & Safe Sidecar Files
-
-When a target runs in `hjem` mode, `themix.hjem.autoInclude` defaults to `false`.
-
-That means app targets **only write their own standalone theme file** — such as `ghostty/themix.conf`, `btop/themes/themix.theme`, or `waybar/themix.css` — and **never touch your main config files** (`ghostty/config`, `btop/btop.conf`, `style.css`, etc.). You won't get sudden conflicts with existing files or hand-managed dotfiles.
-
-Each target's page under [Targets Reference](targets/index.md) shows the exact file it creates and the one line to add if you include it yourself.
-
-### Opting into automatic includes
-
-If you write your app configs as inline text in Hjem and want themix to add the include line for you:
+If your main configs are Hjem `.text` files and you want include lines prepended automatically:
 
 ```nix
 themix = {
   hjem.autoInclude = true;
-
-  # You can still opt out per target
-  targets.btop.hjem.autoInclude = false; # btop saves changes back to btop.conf
+  targets.btop.hjem.autoInclude = false; # btop rewrites btop.conf on exit
 };
 ```
 
-> **Note on GTK and Qt:** `gtk` writes `settings.ini` and `qt` writes `qt5ct.conf` / `qt6ct.conf` by default (with low priority so your own definitions still win). You can turn those off with `themix.targets.gtk.hjem.manageSettings = false;` and `themix.targets.qt.hjem.manageConfig = false;`.
+`gtk` writes `gtk-{3,4}.0/settings.ini` and `qt` writes `qt{5,6}ct.conf` by default (with `lib.mkDefault`). Disable those with `themix.targets.gtk.hjem.manageSettings = false;` and `themix.targets.qt.hjem.manageConfig = false;`.
 
-## Using Pure Outputs Directly
+## Pure outputs
 
-Every target always exposes its generated files and settings under:
+Every target exposes its generated files and attribute sets at `config.themix.targets.<name>.output`.
 
-```nix
-config.themix.targets.<name>.output
-```
-
-And if you want to generate a theme completely outside NixOS or Hjem (for example in a standalone flake or custom script), use `mkTheme`:
+To evaluate a theme outside NixOS or Hjem:
 
 ```nix
 let
@@ -93,7 +75,3 @@ let
 in
 theme.targets.ghostty.output.themeFile
 ```
-
----
-
-[← Colors & Appearance](colors-and-themes.md) · [Custom Targets →](custom-targets.md)

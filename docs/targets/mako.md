@@ -2,48 +2,21 @@
 
 Themes the Mako Wayland notification daemon.
 
-| | |
-| --- | --- |
-| **Target name** | `mako` |
-| **Modes** | `wrapper` (default), `hjem`, `none` |
-| **Auto-enabled** | Yes (when `themix.autoEnable = true`) |
-| **Supports `autoInclude`** | Yes *(when using `hjem` mode)* |
-| **Also uses** | `themix.fonts.sansSerif` |
+- **Target:** `themix.targets.mako`
+- **Modes:** `wrapper` (default), `hjem`, `none`
+- **Auto-enable:** always (when `themix.autoEnable = true`)
+- **Reads:** `themix.fonts.sansSerif`
 
-## What gets themed
+## What it sets
 
-- Notification background, text, border, and progress bar colors
-- Red border for high-urgency notifications (in the generated config file)
-- Font family and size (from `themix.fonts.sansSerif`, when configured)
+Background, text, border, progress bar color, font (when `fonts.sansSerif` is configured), and a red border under `[urgency=high]` in the config file.
 
-## How to enable
+## Modes
 
-With `themix.autoEnable = true`, `mako` is already on. To enable it manually:
+- **Wrapper (`wrapper`):** `config.themix.wrapperModules.mako` sets `settings` with `lib.mkDefault`.
+- **Hjem (`hjem`):** writes `~/.config/mako/themix`. With `autoInclude = true`, also writes `~/.config/mako/config` with `lib.mkDefault`.
+- **Output:** `config.themix.targets.mako.output.{settings,configText,configFile,wrapperModule}`.
 
-```nix
-themix.targets.mako.enable = true;
-```
+## Notes
 
-## Ways to use it
-
-### Wrapper (default)
-
-Available at `config.themix.wrapperModules.mako`, applying `settings` (colors and font) with low priority. See [Delivery Modes](../delivery-modes.md#wrapped-apps-lassuluswrappers).
-
-### Hjem (fallback)
-
-Writes `~/.config/mako/themix` without touching your `mako/config`.
-
-With `autoInclude = true`, themix also writes `~/.config/mako/config` using the same file (at low priority, so a `mako/config` you manage yourself still wins).
-
-### Pure output
-
-Available at `config.themix.targets.mako.output` (`settings`, `configText`, `configFile`, and `wrapperModule`).
-
-## Good to know
-
-The standalone config file (`mako/themix` and `output.configFile`) includes the `[urgency=high]` red border rule. The wrapper module applies the base `settings` colors and font — add your own high-urgency rule in the wrapper if you want it there too.
-
----
-
-[← All targets](index.md) · [Docs home](../index.md)
+The `[urgency=high]` red border rule is included in `mako/themix` (`output.configFile`), not in `wrapperModule.settings`.

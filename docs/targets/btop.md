@@ -1,58 +1,25 @@
 # btop
 
-Themes the `btop` system monitor — including boxes, borders, titles, and every graph and meter gradient.
+Themes the `btop` system monitor.
 
-| | |
-| --- | --- |
-| **Target name** | `btop` |
-| **Modes** | `wrapper` (default), `hjem`, `none` |
-| **Auto-enabled** | Yes (when `themix.autoEnable = true`) |
-| **Supports `autoInclude`** | Yes *(when using `hjem` mode; recommended to keep `false`)* |
+- **Target:** `themix.targets.btop`
+- **Modes:** `wrapper` (default), `hjem`, `none`
+- **Auto-enable:** always (when `themix.autoEnable = true`)
 
-## What gets themed
+## What it sets
 
-- Main background (or transparent, if you prefer), text, titles, highlights, and selected rows
-- Box outlines and divider lines (CPU, memory, network, processes)
-- Color gradients for temperatures, CPU, free/cached/available/used memory, downloads/uploads, and processes
+Background (or empty for transparency), text, titles, highlights, selection, box borders, dividers, and gradients for temperature, CPU, memory, network, and processes.
 
-## How to enable
+## Modes
 
-With `themix.autoEnable = true`, `btop` is already on. To enable it manually:
-
-```nix
-themix.targets.btop.enable = true;
-```
-
-## Ways to use it
-
-### Wrapper (default)
-
-Available at `config.themix.wrapperModules.btop`, prepending `color_theme = "<store path>"` to `btop.conf`. See [Delivery Modes](../delivery-modes.md#wrapped-apps-lassuluswrappers).
-
-### Hjem (fallback)
-
-Writes `~/.config/btop/themes/themix.theme` without touching your `btop.conf`.
-
-Just open `btop`, go to **Options**, and select `themix` as your color theme.
-
-With `autoInclude = true`, themix prepends `color_theme = "themix"` to `btop/btop.conf`.
-
-### Pure output
-
-Available at `config.themix.targets.btop.output` (`entries`, `themeText`, `themeFile`, and `wrapperModule`).
+- **Wrapper (`wrapper`):** `config.themix.wrapperModules.btop` prepends `color_theme = "<store path>"` to `btop.conf`.
+- **Hjem (`hjem`):** writes `~/.config/btop/themes/themix.theme`. Pick `themix` inside btop's options menu, or enable `autoInclude = true` to prepend `color_theme = "themix"` to `btop/btop.conf`.
+- **Output:** `config.themix.targets.btop.output.{entries,themeText,themeFile,wrapperModule}`.
 
 ## Options
 
-- `themix.targets.btop.transparent` (default: `false`) — leave `main_bg` blank so `btop` inherits your terminal's background and transparency.
+- `themix.targets.btop.transparent` (default: `false`) - leave `main_bg` empty so `btop` inherits terminal transparency.
 
-## Good to know
+## Notes
 
-`btop` rewrites `btop.conf` when it exits. If `themix.hjem.autoInclude = true` globally, consider keeping `btop` opted out so you don't run into read-only config errors:
-
-```nix
-themix.targets.btop.hjem.autoInclude = false;
-```
-
----
-
-[← All targets](index.md) · [Docs home](../index.md)
+`btop` writes back to `btop.conf` on exit. If you set `themix.hjem.autoInclude = true` globally, keep `themix.targets.btop.hjem.autoInclude = false;` to avoid read-only file errors.

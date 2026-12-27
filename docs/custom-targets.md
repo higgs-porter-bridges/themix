@@ -1,38 +1,33 @@
 # Custom Targets
 
-Using an app themix doesn't support yet? You can register your own target so it automatically follows your active color scheme, fonts, cursor, and polarity — just like the built-in ones.
+## Templates
 
-## Quick Templates
-
-If you only need a single config file with colors filled in, `renderTemplate` replaces simple `{{...}}` placeholders:
+`renderTemplate` substitutes `{{...}}` tokens from `config.themix.resolved`:
 
 ```nix
-let
-  text = inputs.themix.lib.renderTemplate config.themix.resolved ''
-    # {{name}} ({{polarity}})
-    background = "{{background}}"
-    accent_hex = "{{raw.accent}}"
-    accent_rgb = "{{rgb.accent}}"
-    text_on_accent = "{{on.accent}}"
-  '';
-in
-text
+inputs.themix.lib.renderTemplate config.themix.resolved ''
+  # {{name}} ({{polarity}})
+  background = "{{background}}"
+  accent_hex = "{{raw.accent}}"
+  accent_rgb = "{{rgb.accent}}"
+  text_on_accent = "{{on.accent}}"
+''
 ```
 
-You can use:
+Supported placeholders:
 
-- `{{name}}` and `{{polarity}}`
-- `{{<color>}}` or `{{colors.<color>}}` (like `#7aa2f7`)
-- `{{raw.<color>}}` (without `#`, like `7aa2f7`)
-- `{{bright.<color>}}` and `{{brightRaw.<color>}}`
-- `{{rgb.<color>}}` (like `122, 162, 247`)
-- `{{on.<color>}}` and `{{onRaw.<color>}}` (readable text color on top of that background)
+- `{{name}}`, `{{polarity}}`
+- `{{<color>}}`, `{{colors.<color>}}` (`#rrggbb`)
+- `{{raw.<color>}}` (`rrggbb`)
+- `{{bright.<color>}}`, `{{brightRaw.<color>}}`
+- `{{rgb.<color>}}` (`r, g, b`)
+- `{{on.<color>}}`, `{{onRaw.<color>}}` (contrasting foreground for that color)
 
-For a template stored in a file, use `inputs.themix.lib.renderTemplateFile pkgs "my-app.conf" theme ./my-app.conf.in`.
+To render a file into a Nix store derivation, use `inputs.themix.lib.renderTemplateFile pkgs "my-app.conf" theme ./my-app.conf.in`.
 
-## Registering a First-Class Target
+## Registering a target module
 
-Use `mkTargetModule` to add a custom target under `themix.targets.<name>`. Once imported, it automatically hooks into NixOS, Hjem (if you use it), and `themix.wrapperModules`.
+`mkTargetModule` registers a custom target under `themix.targets.<name>` and wires NixOS, Hjem, and `wrapperModules`:
 
 ```nix
 { inputs, ... }:
@@ -64,18 +59,12 @@ Use `mkTargetModule` to add a custom target under `themix.targets.<name>`. Once 
 }
 ```
 
-### Handy optional fields
+Optional target attributes:
 
-When defining your target, you can also set:
+- `autoEnable = false;` - keep opt-in even when `themix.autoEnable = true`.
+- `autoEnableIf = [ "services" "myApp" "enable" ];` - auto-enable only when that NixOS option is true.
+- `isApp = true;` - follow `themix.defaultAppMode`.
+- `supportsAutoInclude = true;` - add `themix.targets.<name>.hjem.autoInclude` and pass resolved `autoInclude` into `generate`.
+- `wrapperModule = ...;` - expose at `config.themix.wrapperModules.<name>`.
 
-- `autoEnable = false;` — keep it opt-in even when `themix.autoEnable = true`.
-- `autoEnableIf = [ "services" "myApp" "enable" ];` — only auto-enable when that NixOS option is turned on.
-- `isApp = true;` — follow `themix.defaultAppMode`.
-- `supportsAutoInclude = true;` — add a per-target `hjem.autoInclude` override option (and use the `autoInclude` argument passed into `generate`).
-- `wrapperModule = ...;` — expose a wrapper module at `config.themix.wrapperModules.<name>`.
-
-If you use Hjem standalone (without NixOS), use `inputs.themix.lib.mkHjemTargetModule` instead.
-
----
-
-[← Delivery Modes](delivery-modes.md) · [Targets Reference →](targets/index.md)
+For standalone Hjem, use `inputs.themix.lib.mkHjemTargetModule`.

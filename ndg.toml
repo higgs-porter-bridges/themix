@@ -3,7 +3,7 @@ output_dir = "build"
 template_dir = "templates/ndg"
 
 title = "themix"
-footer_text = "themix — Minimal NixOS theming without Home Manager"
+footer_text = "themix"
 
 generate_anchors = true
 highlight_code = true

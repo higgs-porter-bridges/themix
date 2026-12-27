@@ -1,30 +1,26 @@
 # Colors & Appearance
 
-themix lets you describe your look once and share it across every target. Every built-in scheme comes directly from an official NixOS package rather than hardcoded color tables — and you can also load any Base16/Base24 YAML file or supply just a few colors of your own.
+## Built-in schemes
 
-## Built-in Color Schemes
+Set `themix.scheme` to one of the schemes below. Each is read from a nixpkgs package rather than hardcoded.
 
-Set `themix.scheme` to any of the seven built-in presets:
-
-| Scheme | Polarity | Official nixpkgs source |
+| Scheme | Polarity | Source |
 | --- | --- | --- |
-| `carbonfox` | Dark *(default if nothing is set)* | `pkgs.vimPlugins.nightfox-nvim.src` (`extra/carbonfox/base16.yaml`) |
-| `tokyo-night` | Dark | `pkgs.vimPlugins.tokyonight-nvim.src` (`extras/kitty/tokyonight_night.conf`) |
-| `catppuccin-mocha` | Dark | `pkgs.catppuccin` (`palette/palette.json`) |
-| `catppuccin-latte` | Light *(default if `polarity = "light"`)* | `pkgs.catppuccin` (`palette/palette.json`) |
-| `gruvbox-dark` | Dark | `pkgs.base24-schemes` (`share/themes/gruvbox-dark.yaml`) |
-| `nord` | Dark | `pkgs.base16-schemes` (`share/themes/nord.yaml`) |
-| `rose-pine` | Dark | `pkgs.base16-schemes` (`share/themes/rose-pine.yaml`) |
+| `carbonfox` | dark *(default)* | `pkgs.vimPlugins.nightfox-nvim.src` (`extra/carbonfox/base16.yaml`) |
+| `tokyo-night` | dark | `pkgs.vimPlugins.tokyonight-nvim.src` (`extras/kitty/tokyonight_night.conf`) |
+| `catppuccin-mocha` | dark | `pkgs.catppuccin` (`palette/palette.json`) |
+| `catppuccin-latte` | light *(default for `polarity = "light"`)* | `pkgs.catppuccin` (`palette/palette.json`) |
+| `gruvbox-dark` | dark | `pkgs.base24-schemes` (`share/themes/gruvbox-dark.yaml`) |
+| `nord` | dark | `pkgs.base16-schemes` (`share/themes/nord.yaml`) |
+| `rose-pine` | dark | `pkgs.base16-schemes` (`share/themes/rose-pine.yaml`) |
 
 ```nix
 themix.scheme = "rose-pine";
 ```
 
-## Using a Base16 or Base24 Scheme
+## Base16 and Base24
 
-### From a YAML file
-
-Point `themix.base16File` at any Base16 or Base24 YAML file — for example from `pkgs.base16-schemes` or `pkgs.base24-schemes`:
+From a YAML file (for example `pkgs.base16-schemes` or `pkgs.base24-schemes`):
 
 ```nix
 themix = {
@@ -33,11 +29,7 @@ themix = {
 };
 ```
 
-themix reads the scheme's colors, name, and light/dark variant straight from the file.
-
-### Inline colors
-
-You can also pass a `themix.base16` attrset using `base00`–`base0F` (and optionally `base10`–`base17` for Base24). Leading `#` symbols are optional, and uppercase or lowercase keys both work:
+Or inline (`base00`..`base0F`, optional `base10`..`base17`; leading `#` optional, case-insensitive keys):
 
 ```nix
 themix.base16 = {
@@ -47,9 +39,9 @@ themix.base16 = {
 };
 ```
 
-## Custom Colors & Overrides
+## Custom colors and overrides
 
-You don't need to define 30 colors to build a theme. Give themix as little as a background, foreground, and accent — it fills in surfaces, borders, muted text, selections, bright variants, and readable text-on-accent colors automatically:
+You can supply a partial palette (even just `background`, `foreground`, and `accent`). Missing surfaces, borders, muted text, bright ANSI variants, and foreground-on-accent colors are derived automatically.
 
 ```nix
 themix = {
@@ -64,7 +56,7 @@ themix = {
 };
 ```
 
-You can also layer small tweaks on top of any scheme or YAML file:
+Overrides also layer on top of any scheme or YAML file:
 
 ```nix
 themix = {
@@ -73,20 +65,20 @@ themix = {
 };
 ```
 
-### How layering works
+Precedence (lowest to highest): `scheme` < `base16File` < `base16` < `colors` (and `bright`).
+Polarity precedence: `themix.polarity` > YAML `variant` > scheme polarity > `"dark"`.
 
-When multiple sources are set, later ones override earlier ones:
+### Token names
 
-1. Built-in `scheme`
-2. `base16File`
-3. `base16`
-4. `colors` (and `bright` for bright terminal colors)
-
-For light/dark mode (`polarity`), themix checks `themix.polarity`, then the YAML file's `variant`, then the chosen scheme's polarity, and falls back to `"dark"`.
+- Backgrounds and UI: `bg0`, `background`, `surface`, `hover`, `border`, `selection`
+- Text: `fg0`, `foreground`, `secondary`, `muted`
+- Accents: `accent`, `cursor`
+- ANSI / named: `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`, `orange`, `pink`
+- Bright ANSI (`themix.bright`): `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`
 
 ## Fonts
 
-You can configure up to four font roles. Each takes `package`, `name`, and `size` (all optional):
+All four roles accept optional `package`, `name`, and `size`:
 
 ```nix
 themix.fonts = {
@@ -112,14 +104,12 @@ themix.fonts = {
 };
 ```
 
-- The [fonts](targets/fonts.md) target installs all configured font packages and sets them as system defaults.
-- Terminal targets (`alacritty`, `foot`, `ghostty`, `kitty`) use `monospace` (and each lets you opt out with `applyFonts = false`).
-- Desktop UI targets (`fuzzel`, `gtk`, `imv`, `mako`) use `sansSerif`.
-- `qt` uses `sansSerif` for general text and `monospace` for fixed-width text.
+- `fonts` installs all configured packages and sets fontconfig defaults.
+- `alacritty`, `foot`, `ghostty`, `kitty` use `monospace` (disable per target with `applyFonts = false`).
+- `fuzzel`, `gtk`, `imv`, `mako` use `sansSerif`.
+- `qt` uses `sansSerif` (general) and `monospace` (fixed).
 
 ## Cursor
-
-Set your cursor theme once:
 
 ```nix
 themix.cursor = {
@@ -129,29 +119,12 @@ themix.cursor = {
 };
 ```
 
-This feeds the [cursor](targets/cursor.md) target (system package, environment variables, and fallback icon theme), plus [gtk](targets/gtk.md) and [niri](targets/niri.md).
+Used by `cursor`, `gtk`, and `niri`.
 
-## Terminal Opacity
-
-Set a shared background opacity (between `0.0` and `1.0`) for terminals that support it:
+## Terminal opacity
 
 ```nix
-themix.opacity.terminal = 0.92;
+themix.opacity.terminal = 0.92; # 0.0 to 1.0
 ```
 
-Used by [alacritty](targets/alacritty.md), [foot](targets/foot.md), [ghostty](targets/ghostty.md), and [kitty](targets/kitty.md). Each terminal target can opt out with `applyOpacity = false`.
-
-## Common Color Names
-
-If you want to customize specific colors in `themix.colors`, here are the most common ones:
-
-- **Backgrounds & UI:** `bg0` (deepest), `background`, `surface`, `hover`, `border`, `selection`
-- **Text:** `fg0` (brightest), `foreground`, `secondary`, `muted`
-- **Highlights:** `accent`, `cursor`
-- **Named hues:** `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`, `orange`, `pink`
-
-Bright terminal variants live under `themix.bright` (`black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`) and are generated automatically if you leave them out.
-
----
-
-[← Getting Started](getting-started.md) · [Delivery Modes →](delivery-modes.md)
+Used by `alacritty`, `foot`, `ghostty`, and `kitty` (disable per target with `applyOpacity = false`).

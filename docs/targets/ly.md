@@ -1,41 +1,20 @@
 # Ly
 
-Themes the Ly terminal display manager (login screen).
+Themes the Ly terminal display manager.
 
-| | |
-| --- | --- |
-| **Target name** | `ly` |
-| **Modes** | `nixos` (default), `none` |
-| **Auto-enabled** | When `services.displayManager.ly.enable = true` |
+- **Target:** `themix.targets.ly`
+- **Modes:** `nixos` (default), `none`
+- **Auto-enable:** when `services.displayManager.ly.enable = true`
 
-## What gets themed
+## What it sets
 
-- Background and foreground text
-- Box border color
-- Login error message background and bold red text
+Background, foreground, border, and error colors (`bg`, `fg`, `border_fg`, `error_bg`, `error_fg`).
 
-## How to enable
+## Modes
 
-With `themix.autoEnable = true`, `ly` turns on automatically whenever Ly is enabled in NixOS. To enable it manually:
+- **NixOS (`nixos`):** sets `services.displayManager.ly.settings` with `lib.mkDefault`.
+- **Output:** `config.themix.targets.ly.output.settings`.
 
-```nix
-themix.targets.ly.enable = true;
-```
+## Notes
 
-## Ways to use it
-
-### NixOS (default)
-
-Configures `services.displayManager.ly.settings` (`bg`, `fg`, `border_fg`, `error_bg`, and `error_fg`) with low priority so any setting you specify directly wins.
-
-### Pure output
-
-Available at `config.themix.targets.ly.output.settings`.
-
-## Good to know
-
-Colors are formatted for **Ly 1.5+** (`0x00RRGGBB` for normal text and `0x01RRGGBB` for bold error text).
-
----
-
-[← All targets](index.md) · [Docs home](../index.md)
+Values use the Ly 1.5+ 32-bit format (`0x00RRGGBB`, with `0x01RRGGBB` bold for `error_fg`).

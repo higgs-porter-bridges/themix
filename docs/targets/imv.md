@@ -1,47 +1,18 @@
 # imv
 
-Themes the `imv` Wayland/X11 image viewer's canvas background and overlay bar.
+Themes the `imv` image viewer background and overlay.
 
-| | |
-| --- | --- |
-| **Target name** | `imv` |
-| **Modes** | `wrapper` (default), `hjem`, `none` |
-| **Auto-enabled** | Yes (when `themix.autoEnable = true`) |
-| **Supports `autoInclude`** | Yes *(when using `hjem` mode)* |
-| **Also uses** | `themix.fonts.sansSerif` |
+- **Target:** `themix.targets.imv`
+- **Modes:** `wrapper` (default), `hjem`, `none`
+- **Auto-enable:** always (when `themix.autoEnable = true`)
+- **Reads:** `themix.fonts.sansSerif`
 
-## What gets themed
+## What it sets
 
-- Image window background color
-- Overlay bar background and text color
-- Overlay font family and size (from `themix.fonts.sansSerif`, defaulting to size `10` if only the name is set)
+`background`, `overlay_background_color`, `overlay_text_color`, and `overlay_font` (defaults size to `10` if `sansSerif.size` is unset).
 
-## How to enable
+## Modes
 
-With `themix.autoEnable = true`, `imv` is already on. To enable it manually:
-
-```nix
-themix.targets.imv.enable = true;
-```
-
-## Ways to use it
-
-### Wrapper (default)
-
-Available at `config.themix.wrapperModules.imv`, setting `imv_config` to the generated file with low priority. See [Delivery Modes](../delivery-modes.md#wrapped-apps-lassuluswrappers).
-
-### Hjem (fallback)
-
-Writes `~/.config/imv/themix` without touching your `imv/config`.
-
-You can pass it when launching `imv` (`imv -c ~/.config/imv/themix`) or set `imv_config=~/.config/imv/themix` in your environment.
-
-With `autoInclude = true`, themix writes `~/.config/imv/config` directly (at low priority, so your own `imv/config` still wins).
-
-### Pure output
-
-Available at `config.themix.targets.imv.output` (`options`, `configFile`, and `wrapperModule`).
-
----
-
-[← All targets](index.md) · [Docs home](../index.md)
+- **Wrapper (`wrapper`):** `config.themix.wrapperModules.imv` sets `env.imv_config` to the generated file with `lib.mkDefault`.
+- **Hjem (`hjem`):** writes `~/.config/imv/themix` (usable via `imv -c ~/.config/imv/themix` or `imv_config`). With `autoInclude = true`, writes `~/.config/imv/config` via `lib.mkDefault`.
+- **Output:** `config.themix.targets.imv.output.{options,configFile,wrapperModule}`.

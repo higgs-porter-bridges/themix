@@ -1,61 +1,29 @@
 # Kitty
 
-Themes the Kitty terminal emulator with your palette, tabs, borders, monospace font, and optional background opacity.
+Themes the Kitty terminal emulator.
 
-| | |
-| --- | --- |
-| **Target name** | `kitty` |
-| **Modes** | `wrapper` (default), `hjem`, `none` |
-| **Auto-enabled** | Yes (when `themix.autoEnable = true`) |
-| **Supports `autoInclude`** | Yes *(when using `hjem` mode)* |
-| **Also uses** | `themix.fonts.monospace`, `themix.opacity.terminal` |
+- **Target:** `themix.targets.kitty`
+- **Modes:** `wrapper` (default), `hjem`, `none`
+- **Auto-enable:** always (when `themix.autoEnable = true`)
+- **Reads:** `themix.fonts.monospace`, `themix.opacity.terminal`
 
-## What gets themed
+## What it sets
 
-- Background, foreground, cursor, and selection colors (with readable selected text)
-- Active and inactive window borders
-- Active and inactive tab bar colors
-- Full 16-color terminal palette (`color0`–`color15`)
-- Monospace font family and size (when configured)
-- Background opacity (when configured)
+Background, foreground, cursor, selection, active/inactive borders, active/inactive tabs, `color0`..`color15`, `font_family`/`font_size`, and `background_opacity`.
 
-## How to enable
+## Modes
 
-With `themix.autoEnable = true`, `kitty` is already on. To enable it manually:
-
-```nix
-themix.targets.kitty.enable = true;
-```
-
-## Ways to use it
-
-### Wrapper (default)
-
-Available at `config.themix.wrapperModules.kitty`, applying `settings` with low priority so your overrides win cleanly. See [Delivery Modes](../delivery-modes.md#wrapped-apps-lassuluswrappers).
-
-### Hjem (fallback)
-
-Writes `~/.config/kitty/themix.conf` without touching your `kitty.conf`.
-
-To load it from your own `kitty/kitty.conf`, add:
-
-```conf
-include themix.conf
-```
-
-With `autoInclude = true`, themix prepends `include themix.conf` to `kitty/kitty.conf`.
-
-### Pure output
-
-Available at `config.themix.targets.kitty.output` (`settings`, `confText`, `configFile`, and `wrapperModule`).
+- **Wrapper (`wrapper`):** `config.themix.wrapperModules.kitty` sets `settings` with `lib.mkDefault`.
+- **Hjem (`hjem`):** writes `~/.config/kitty/themix.conf`. Include manually in `kitty/kitty.conf`:
+  ```conf
+  include themix.conf
+  ```
+  With `autoInclude = true`, prepends `include themix.conf` to `kitty/kitty.conf`.
+- **Output:** `config.themix.targets.kitty.output.{settings,confText,configFile,wrapperModule}`.
 
 ## Options
 
-All live under `themix.targets.kitty`:
+Under `themix.targets.kitty`:
 
-- `applyFonts` (default: `true`) — apply `themix.fonts.monospace` when configured.
-- `applyOpacity` (default: `true`) — apply `themix.opacity.terminal` when configured.
-
----
-
-[← All targets](index.md) · [Docs home](../index.md)
+- `applyFonts` (default: `true`) - apply `themix.fonts.monospace`.
+- `applyOpacity` (default: `true`) - apply `themix.opacity.terminal`.

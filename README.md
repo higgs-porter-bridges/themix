@@ -1,12 +1,10 @@
 # themix
 
-One palette, zero config clashes, no Home Manager required.
+NixOS theming without Home Manager. Drives native NixOS `programs.*` options, [lassulus/wrappers](https://github.com/lassulus/wrappers), and [Hjem](https://github.com/feel-co/hjem) from one palette, plus fonts, cursor, and terminal opacity.
 
-**themix** themes your NixOS system, wrapped apps ([lassulus/wrappers](https://github.com/lassulus/wrappers)), and [Hjem](https://github.com/feel-co/hjem) dotfiles from a single palette pulled straight from official NixOS packages — along with your fonts, cursor, and terminal opacity. It prefers native NixOS `programs.*` options first, wrapped apps second, and falls back to Hjem only when an app needs files in your home directory.
+## Quick start
 
-## Quick Start
-
-Add `themix` to your `flake.nix` inputs:
+Add the flake input:
 
 ```nix
 {
@@ -17,7 +15,7 @@ Add `themix` to your `flake.nix` inputs:
 }
 ```
 
-Then import the NixOS module and pick a look:
+Import the NixOS module:
 
 ```nix
 { inputs, pkgs, ... }:
@@ -46,6 +44,4 @@ Then import the NixOS module and pick a look:
 
 ## Documentation
 
-Full guides, all 28 target pages, and the searchable NixOS options reference live at:
-
-**[https://higgs-porter-bridges.github.io/themix/](https://higgs-porter-bridges.github.io/themix/)**
+https://higgs-porter-bridges.github.io/themix/

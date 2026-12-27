@@ -1,47 +1,22 @@
 # Fonts
 
-Installs your chosen font packages and sets them as system defaults through fontconfig.
+Installs configured font packages and sets fontconfig defaults.
 
-| | |
-| --- | --- |
-| **Target name** | `fonts` |
-| **Modes** | `nixos` (default), `none` |
-| **Auto-enabled** | When any role in `themix.fonts` has a `name` or `package` set |
-| **Also uses** | `themix.fonts` (`monospace`, `sansSerif`, `serif`, `emoji`) |
+- **Target:** `themix.targets.fonts`
+- **Modes:** `nixos` (default), `none`
+- **Auto-enable:** when any role in `themix.fonts` has `name` or `package` set
+- **Reads:** `themix.fonts.{monospace,sansSerif,serif,emoji}`
 
-## What gets themed
+## What it sets
 
-- Installs every configured font package into `fonts.packages`
-- Sets system default families in `fonts.fontconfig.defaultFonts` for whichever roles you name (`monospace`, `sansSerif`, `serif`, `emoji`)
+- `fonts.packages` from every role that specifies `package`
+- `fonts.fontconfig.defaultFonts` from every role that specifies `name`
 
-## How to enable
+## Modes
 
-Define one or more font roles (see [Colors & Appearance](../colors-and-themes.md#fonts)):
+- **NixOS (`nixos`):** appends to `fonts.packages` and sets `fonts.fontconfig.defaultFonts` with `lib.mkDefault`.
+- **Output:** `config.themix.targets.fonts.output.{packages,defaultFonts}`.
 
-```nix
-themix.fonts.monospace = {
-  package = pkgs.nerd-fonts.hasklug;
-  name = "Hasklug Nerd Font";
-  size = 11;
-};
-```
+## Notes
 
-With `themix.autoEnable = true`, `fonts` activates automatically once at least one font role has a `name` or `package`. Otherwise, add `themix.targets.fonts.enable = true;`.
-
-## Ways to use it
-
-### NixOS (default)
-
-Adds packages to `fonts.packages` and sets `fonts.fontconfig.defaultFonts` with low priority so your own defaults still win.
-
-### Pure output
-
-Available at `config.themix.targets.fonts.output` (`packages` and `defaultFonts`).
-
-## Good to know
-
-If a font role only sets `size` (no `package` or `name`), it won't trigger auto-enabling this target.
-
----
-
-[← All targets](index.md) · [Docs home](../index.md)
+Setting only `size` on a font role does not trigger auto-enable.

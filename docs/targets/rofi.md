@@ -1,50 +1,21 @@
 # Rofi
 
-Themes the Rofi application launcher and dmenu replacement.
+Themes the Rofi launcher.
 
-| | |
-| --- | --- |
-| **Target name** | `rofi` |
-| **Modes** | `wrapper` (default), `hjem`, `none` |
-| **Auto-enabled** | Yes (when `themix.autoEnable = true`) |
-| **Supports `autoInclude`** | Yes *(when using `hjem` mode)* |
+- **Target:** `themix.targets.rofi`
+- **Modes:** `wrapper` (default), `hjem`, `none`
+- **Auto-enable:** always (when `themix.autoEnable = true`)
 
-## What gets themed
+## What it sets
 
-- Background, alternate surface, text, muted text, accent, and border colors
-- Window border
-- Selected row and urgent selected row (with readable foreground text)
+Palette variables (`bg`, `bg-alt`, `fg`, `fg-alt`, `accent`, `on-accent`, `selection`, `border-color`, `urgent`), window border, and selected/urgent element colors.
 
-## How to enable
+## Modes
 
-With `themix.autoEnable = true`, `rofi` is already on. To enable it manually:
-
-```nix
-themix.targets.rofi.enable = true;
-```
-
-## Ways to use it
-
-### Wrapper (default)
-
-Available at `config.themix.wrapperModules.rofi`, pointing `theme` at the generated `.rasi` file with low priority. See [Delivery Modes](../delivery-modes.md#wrapped-apps-lassuluswrappers).
-
-### Hjem (fallback)
-
-Writes `~/.config/rofi/themix.rasi` without touching your `rofi/config.rasi`.
-
-To load it from your own `rofi/config.rasi`, add:
-
-```rasi
-@theme "themix"
-```
-
-With `autoInclude = true`, themix prepends `@theme "themix"` to `rofi/config.rasi`.
-
-### Pure output
-
-Available at `config.themix.targets.rofi.output` (`rasiText`, `themeFile`, and `wrapperModule`).
-
----
-
-[← All targets](index.md) · [Docs home](../index.md)
+- **Wrapper (`wrapper`):** `config.themix.wrapperModules.rofi` sets `theme` to the generated `.rasi` file with `lib.mkDefault`.
+- **Hjem (`hjem`):** writes `~/.config/rofi/themix.rasi`. Load manually in `rofi/config.rasi`:
+  ```rasi
+  @theme "themix"
+  ```
+  With `autoInclude = true`, prepends `@theme "themix"` to `rofi/config.rasi`.
+- **Output:** `config.themix.targets.rofi.output.{rasiText,themeFile,wrapperModule}`.

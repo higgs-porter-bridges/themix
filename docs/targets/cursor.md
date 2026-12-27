@@ -1,57 +1,24 @@
 # Cursor
 
-Installs and sets your default mouse cursor theme and size across NixOS, environment variables, and X/Wayland fallback icon config.
+Installs the configured cursor theme and sets cursor environment variables and fallback icon config.
 
-| | |
-| --- | --- |
-| **Target name** | `cursor` |
-| **Modes** | `both` (default), `nixos`, `hjem`, `none` |
-| **Auto-enabled** | When `themix.cursor` has a `name`, `package`, or `size` set |
-| **Also uses** | `themix.cursor` |
+- **Target:** `themix.targets.cursor`
+- **Modes:** `both` (default), `nixos`, `hjem`, `none`
+- **Auto-enable:** when `themix.cursor` has `name`, `package`, or `size` set
+- **Reads:** `themix.cursor`
 
-## What gets themed
+## What it sets
 
-- Installs your cursor theme package on the system (when `package` is set)
-- Exports `XCURSOR_THEME`, `HYPRCURSOR_THEME`, `XCURSOR_SIZE`, and `HYPRCURSOR_SIZE`
-- Writes a default fallback `~/.icons/default/index.theme` so apps that don't check environment variables still pick up the right cursor
+- Cursor theme package in `environment.systemPackages`
+- `XCURSOR_THEME`, `HYPRCURSOR_THEME`, `XCURSOR_SIZE`, `HYPRCURSOR_SIZE`
+- `~/.icons/default/index.theme` inheriting the cursor name
 
-## How to enable
+## Modes
 
-Configure your cursor first (see [Colors & Appearance](../colors-and-themes.md#cursor)):
+- **NixOS (`nixos`, `both`):** adds `cursor.package` to `environment.systemPackages` and sets the cursor variables in `environment.variables` with `lib.mkDefault`.
+- **Hjem (`hjem`, `both`):** writes `~/.icons/default/index.theme` with `lib.mkDefault`.
+- **Output:** `config.themix.targets.cursor.output.{package,name,size,variables,indexThemeFile}`.
 
-```nix
-themix.cursor = {
-  package = pkgs.bibata-cursors;
-  name = "Bibata-Modern-Ice";
-  size = 24;
-};
-```
+## Notes
 
-With `themix.autoEnable = true`, the target turns on automatically as soon as `themix.cursor` is set. Otherwise, add `themix.targets.cursor.enable = true;`.
-
-## Ways to use it
-
-### Both (default)
-
-Runs the NixOS and Hjem parts together.
-
-### NixOS (`mode = "nixos"` or `"both"`)
-
-Adds the cursor package to `environment.systemPackages` and sets the cursor environment variables with low priority.
-
-### Hjem (`mode = "hjem"` or `"both"`)
-
-Writes `~/.icons/default/index.theme` (inheriting your cursor name) with low priority, so an existing definition of yours still wins.
-
-### Pure output
-
-Available at `config.themix.targets.cursor.output` (`package`, `name`, `size`, `variables`, and `indexThemeFile`).
-
-## Good to know
-
-- Even if you don't set `themix.cursor` in NixOS, setting it inside a user's Hjem config will still auto-enable the cursor target for that user (when `autoEnable = true`).
-- [GTK](gtk.md) and [Niri](niri.md) also pick up `themix.cursor` automatically.
-
----
-
-[← All targets](index.md) · [Docs home](../index.md)
+Configuring `themix.cursor` in a user's Hjem module also triggers `autoEnable` for that user even if NixOS does not set `themix.cursor`. `gtk` and `niri` also read `themix.cursor`.

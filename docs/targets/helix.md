@@ -1,52 +1,21 @@
 # Helix
 
-Themes the Helix modal text editor — covering the UI chrome, syntax highlighting, diffs, and diagnostic underlines.
+Themes the Helix editor.
 
-| | |
-| --- | --- |
-| **Target name** | `helix` |
-| **Modes** | `wrapper` (default), `hjem`, `none` |
-| **Auto-enabled** | Yes (when `themix.autoEnable = true`) |
-| **Supports `autoInclude`** | Yes *(when using `hjem` mode)* |
+- **Target:** `themix.targets.helix`
+- **Modes:** `wrapper` (default), `hjem`, `none`
+- **Auto-enable:** always (when `themix.autoEnable = true`)
 
-## What gets themed
+## What it sets
 
-- Editor background, text, cursor, matching brackets, selection, line numbers, and current line highlight
-- Statusline (active, inactive, and Normal / Insert / Select mode badges with readable text)
-- Popups, completion menu, window splits, and whitespace guides
-- Syntax colors (comments in italic, keywords, functions, strings, constants, numbers, types, variables, members, operators, punctuation, tags, and attributes)
-- Git diff markers and curly diagnostic underlines (error, warning, info, hint)
+UI elements (background, text, cursor, selection, line numbers, statusline modes, popups, menus, window splits), syntax highlighting, diff markers, and diagnostic underlines.
 
-## How to enable
+## Modes
 
-With `themix.autoEnable = true`, `helix` is already on. To enable it manually:
-
-```nix
-themix.targets.helix.enable = true;
-```
-
-## Ways to use it
-
-### Wrapper (default)
-
-Available at `config.themix.wrapperModules.helix`, registering `themes.themix` and setting `settings.theme = "themix"` with low priority. See [Delivery Modes](../delivery-modes.md#wrapped-apps-lassuluswrappers).
-
-### Hjem (fallback)
-
-Writes `~/.config/helix/themes/themix.toml` without touching your `helix/config.toml`.
-
-To pick it in your own `helix/config.toml`, add:
-
-```toml
-theme = "themix"
-```
-
-With `autoInclude = true`, themix writes `helix/config.toml` with `theme = "themix"` (at low priority, so your own config still wins).
-
-### Pure output
-
-Available at `config.themix.targets.helix.output` (`theme`, `themeFile`, `configFile`, and `wrapperModule`).
-
----
-
-[← All targets](index.md) · [Docs home](../index.md)
+- **Wrapper (`wrapper`):** `config.themix.wrapperModules.helix` defines `themes.themix` and sets `settings.theme = "themix"` with `lib.mkDefault`.
+- **Hjem (`hjem`):** writes `~/.config/helix/themes/themix.toml`. Select manually in `helix/config.toml`:
+  ```toml
+  theme = "themix"
+  ```
+  With `autoInclude = true`, writes `helix/config.toml` setting `theme = "themix"` (via `lib.mkDefault`).
+- **Output:** `config.themix.targets.helix.output.{theme,themeFile,configFile,wrapperModule}`.

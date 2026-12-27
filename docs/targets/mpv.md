@@ -1,48 +1,21 @@
 # mpv
 
-Themes the `mpv` media player's on-screen display (OSD).
+Themes the `mpv` on-screen display (OSD).
 
-| | |
-| --- | --- |
-| **Target name** | `mpv` |
-| **Modes** | `wrapper` (default), `hjem`, `none` |
-| **Auto-enabled** | Yes (when `themix.autoEnable = true`) |
-| **Supports `autoInclude`** | Yes *(when using `hjem` mode)* |
+- **Target:** `themix.targets.mpv`
+- **Modes:** `wrapper` (default), `hjem`, `none`
+- **Auto-enable:** always (when `themix.autoEnable = true`)
 
-## What gets themed
+## What it sets
 
-OSD text, background, border, and shadow colors (`osd-color`, `osd-back-color`, `osd-border-color`, `osd-shadow-color`).
+`osd-color`, `osd-back-color`, `osd-border-color`, and `osd-shadow-color`.
 
-## How to enable
+## Modes
 
-With `themix.autoEnable = true`, `mpv` is already on. To enable it manually:
-
-```nix
-themix.targets.mpv.enable = true;
-```
-
-## Ways to use it
-
-### Wrapper (default)
-
-Available at `config.themix.wrapperModules.mpv`, prepending the OSD lines to `mpv.conf` so later lines in your config can still override them. See [Delivery Modes](../delivery-modes.md#wrapped-apps-lassuluswrappers).
-
-### Hjem (fallback)
-
-Writes `~/.config/mpv/themix.conf` without touching your `mpv/mpv.conf`.
-
-To load it from your own `mpv/mpv.conf`, add:
-
-```ini
-include=~~/themix.conf
-```
-
-With `autoInclude = true`, themix prepends `include=~~/themix.conf` to `mpv/mpv.conf`.
-
-### Pure output
-
-Available at `config.themix.targets.mpv.output` (`settings`, `confText`, `confFile`, and `wrapperModule`).
-
----
-
-[← All targets](index.md) · [Docs home](../index.md)
+- **Wrapper (`wrapper`):** `config.themix.wrapperModules.mpv` prepends the OSD lines to `mpv.conf`.
+- **Hjem (`hjem`):** writes `~/.config/mpv/themix.conf`. Include manually in `mpv/mpv.conf`:
+  ```ini
+  include=~~/themix.conf
+  ```
+  With `autoInclude = true`, prepends `include=~~/themix.conf` to `mpv/mpv.conf`.
+- **Output:** `config.themix.targets.mpv.output.{settings,confText,confFile,wrapperModule}`.

@@ -1,8 +1,6 @@
 # Getting Started
 
-Setting up themix takes just a few lines. You decide how hands-off or hands-on you want to be: turn everything safe on at once with `autoEnable`, or opt into each app individually.
-
-## 1. Add themix to your flake
+## Flake input
 
 ```nix
 {
@@ -17,12 +15,10 @@ Setting up themix takes just a few lines. You decide how hands-off or hands-on y
 }
 ```
 
-## 2. Import the module and enable it
-
-Inside your NixOS configuration:
+## NixOS setup
 
 ```nix
-{ inputs, pkgs, ... }:
+{ inputs, ... }:
 {
   imports = [ inputs.themix.nixosModules.default ];
 
@@ -34,27 +30,25 @@ Inside your NixOS configuration:
 }
 ```
 
-themix automatically uses native NixOS `programs.*` options wherever they exist, defaults remaining apps to `wrapper` mode (so no files are written into your home directory), and keeps Hjem ready as a fallback.
+## Enabling targets
 
-## Two ways to pick targets
+All targets default to `enable = false`.
 
-### Option A: Automatic (`autoEnable = true`)
+### `autoEnable = true`
 
-This is the easiest starting point. themix enables:
+Enables general targets automatically, with guards so unused services are not turned on:
 
-- General app and desktop targets.
-- Optional system and native-program targets (`limine`, `ly`, `spicetify`, `bat`, `foot`, `lazygit`, `starship`, `tmux`, `yazi`) **only if** you already have that service or `programs.<name>.enable = true` turned on in NixOS.
-- `fonts` and `cursor` **only if** you've actually configured fonts or a cursor.
+- `limine`, `ly`, `spicetify`, `bat`, `foot`, `lazygit`, `starship`, `tmux`, `yazi` only activate when their NixOS service or `programs.<name>.enable` is true.
+- `fonts` only activates when at least one font role has a `name` or `package`.
+- `cursor` only activates when `cursor.name`, `cursor.package`, or `cursor.size` is set.
 
-Don't want themix touching a specific app? Turn just that one off:
+Disable any individual target with:
 
 ```nix
 themix.targets.mpv.enable = false;
 ```
 
-### Option B: Manual (default)
-
-When `autoEnable` is left at its default (`false`), nothing turns on until you ask for it:
+### Manual (`autoEnable = false`)
 
 ```nix
 themix = {
@@ -70,22 +64,9 @@ themix = {
 };
 ```
 
-## Using Hjem as a fallback
+## Hjem
 
-If you already use [Hjem](https://github.com/feel-co/hjem) in your NixOS configuration, you don't need to import anything extra. themix automatically registers its Hjem module and passes along your NixOS theme settings.
+If Hjem is imported in your NixOS config, `themix` registers its Hjem module in `hjem.extraModules` automatically and passes down your NixOS `themix` settings. Users can override any option inside their Hjem config.
 
-- Any user can still override settings (like picking a different accent color or switching an app to `mode = "hjem"`) inside their Hjem config.
-- To turn off automatic Hjem integration, set `themix.hjem.autoImport = false;` in NixOS.
-- If you use Hjem **without** the NixOS module, import `inputs.themix.hjemModules.default` directly in Hjem and set `themix.enable = true;` (and `defaultAppMode = "hjem";` if you want app dotfiles written by default).
-
-> **Tip:** Whenever Hjem is used, app targets only write separate theme files by default (so they never collide with your existing dotfiles). See [Delivery Modes](delivery-modes.md) for details.
-
-## What to read next
-
-- Pick your palette, fonts, cursor, and opacity in [Colors & Appearance](colors-and-themes.md).
-- See how NixOS, wrappers, and Hjem fit together in [Delivery Modes](delivery-modes.md).
-- Check the page for your favorite app in the [Targets Reference](targets/index.md).
-
----
-
-[Docs home](index.md) · [Colors & Appearance →](colors-and-themes.md)
+- To disable automatic registration, set `themix.hjem.autoImport = false;` in NixOS.
+- For standalone Hjem (without the NixOS module), import `inputs.themix.hjemModules.default` and set `themix.enable = true;`. Set `themix.defaultAppMode = "hjem";` if you want app targets to write dotfiles by default.

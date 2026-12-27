@@ -1,69 +1,63 @@
 # Targets Reference
 
-Each target in themix has its own page describing what gets themed, how to enable it, how each delivery mode behaves, and any helpful tips.
+Targets are disabled by default unless `themix.autoEnable = true`. Under `autoEnable`, targets tied to a NixOS service or `programs.*` module only activate when that option is enabled, and `cursor`/`fonts` only activate when configured.
 
-> All targets are **off by default** unless you set `themix.autoEnable = true`. Under `autoEnable`, targets gated on a NixOS service or `programs.*` option (`limine`, `ly`, `spicetify`, `bat`, `foot`, `lazygit`, `starship`, `tmux`, `yazi`) only turn on when you already have that service or program enabled, and `cursor`/`fonts` only turn on once configured.
->
-> **Default delivery priority:** native NixOS (`nixos`) first → wrapped apps (`wrapper`) second → Hjem (`hjem`) as a fallback. `cursor`, `gtk`, and `qt` default to `both` so NixOS handles system settings while Hjem fills in toolkit and fallback icon files.
+Default mode order: `nixos` > `wrapper` > `hjem` (`both` for `cursor`, `gtk`, `qt`).
 
 ## System & Boot
 
-| Target | What it themes | Modes *(default first)* | Auto-enabled |
+| Target | Themes | Modes *(default first)* | Auto-enable condition |
 | --- | --- | --- | --- |
-| [console](console.md) | Linux TTY virtual console palette | `nixos`, `none` | Yes |
-| [limine](limine.md) | Limine bootloader colors and terminal | `nixos`, `none` | When Limine is enabled |
-| [ly](ly.md) | Ly terminal display manager | `nixos`, `none` | When Ly is enabled |
+| [console](console.md) | Linux TTY 16-color palette | `nixos`, `none` | always |
+| [limine](limine.md) | Limine bootloader colors and terminal | `nixos`, `none` | `boot.loader.limine.enable` |
+| [ly](ly.md) | Ly display manager | `nixos`, `none` | `services.displayManager.ly.enable` |
 
 ## Desktop & Toolkits
 
-| Target | What it themes | Modes *(default first)* | Auto-enabled |
+| Target | Themes | Modes *(default first)* | Auto-enable condition |
 | --- | --- | --- | --- |
-| [cursor](cursor.md) | System cursor package, env vars, fallback icon theme | `both`, `nixos`, `hjem`, `none` | When cursor is configured |
-| [fonts](fonts.md) | System font packages and default font families | `nixos`, `none` | When any font is configured |
-| [gtk](gtk.md) | GTK 3, GTK 4, and libadwaita colors and polarity | `both`, `hjem`, `nixos`, `none` | Yes |
-| [qt](qt.md) | qt5ct and qt6ct color schemes, Fusion style, and fonts | `both`, `nixos`, `hjem`, `none` | Yes |
+| [cursor](cursor.md) | Cursor package, env vars, `.icons/default/index.theme` | `both`, `nixos`, `hjem`, `none` | `themix.cursor` set |
+| [fonts](fonts.md) | System font packages and fontconfig defaults | `nixos`, `none` | any `themix.fonts.*` set |
+| [gtk](gtk.md) | GTK 3/4 CSS, `settings.ini`, dconf color-scheme | `both`, `hjem`, `nixos`, `none` | always |
+| [qt](qt.md) | `qt5ct`/`qt6ct` palette, Fusion style, fonts | `both`, `nixos`, `hjem`, `none` | always |
 
 ## Compositor, Bars & Launchers
 
-| Target | What it themes | Modes *(default first)* | Auto-enabled |
+| Target | Themes | Modes *(default first)* | Auto-enable condition |
 | --- | --- | --- | --- |
-| [fuzzel](fuzzel.md) | Fuzzel launcher colors and font | `wrapper`, `hjem`, `none` | Yes |
-| [mako](mako.md) | Mako notification colors, urgency border, and font | `wrapper`, `hjem`, `none` | Yes |
-| [niri](niri.md) | Niri borders, focus ring, backdrop, and cursor | `wrapper`, `hjem`, `none` | Yes |
-| [rofi](rofi.md) | Rofi launcher palette and selection highlights | `wrapper`, `hjem`, `none` | Yes |
-| [waybar](waybar.md) | Waybar CSS color variables | `wrapper`, `hjem`, `none` | Yes |
+| [fuzzel](fuzzel.md) | Fuzzel colors and font | `wrapper`, `hjem`, `none` | always |
+| [mako](mako.md) | Mako colors, high-urgency border, font | `wrapper`, `hjem`, `none` | always |
+| [niri](niri.md) | Niri focus ring, borders, backdrop, cursor | `wrapper`, `hjem`, `none` | always |
+| [rofi](rofi.md) | Rofi palette and selection styles | `wrapper`, `hjem`, `none` | always |
+| [waybar](waybar.md) | Waybar `@define-color` variables | `wrapper`, `hjem`, `none` | always |
 
 ## Terminals & Multiplexer
 
-| Target | What it themes | Modes *(default first)* | Auto-enabled |
+| Target | Themes | Modes *(default first)* | Auto-enable condition |
 | --- | --- | --- | --- |
-| [alacritty](alacritty.md) | Alacritty palette, font, and opacity | `wrapper`, `hjem`, `none` | Yes |
-| [foot](foot.md) | Foot palette, font, and opacity | `nixos`, `wrapper`, `hjem`, `none` | When `programs.foot.enable = true` |
-| [ghostty](ghostty.md) | Ghostty theme/config, font, and opacity | `wrapper`, `hjem`, `none` | Yes |
-| [kitty](kitty.md) | Kitty palette, tabs, borders, font, and opacity | `wrapper`, `hjem`, `none` | Yes |
-| [tmux](tmux.md) | tmux status bar, pane borders, messages, and selection | `nixos`, `wrapper`, `hjem`, `none` | When `programs.tmux.enable = true` |
+| [alacritty](alacritty.md) | Alacritty palette, font, opacity | `wrapper`, `hjem`, `none` | always |
+| [foot](foot.md) | Foot palette, font, opacity | `nixos`, `wrapper`, `hjem`, `none` | `programs.foot.enable` |
+| [ghostty](ghostty.md) | Ghostty theme/config, font, opacity | `wrapper`, `hjem`, `none` | always |
+| [kitty](kitty.md) | Kitty palette, tabs, borders, font, opacity | `wrapper`, `hjem`, `none` | always |
+| [tmux](tmux.md) | tmux status bar, borders, messages, mode | `nixos`, `wrapper`, `hjem`, `none` | `programs.tmux.enable` |
 
 ## Shell, CLI & Editors
 
-| Target | What it themes | Modes *(default first)* | Auto-enabled |
+| Target | Themes | Modes *(default first)* | Auto-enable condition |
 | --- | --- | --- | --- |
-| [bat](bat.md) | `bat` syntax highlighting theme | `nixos`, `wrapper`, `hjem`, `none` | When `programs.bat.enable = true` |
-| [btop](btop.md) | `btop` UI, boxes, and meter/graph gradients | `wrapper`, `hjem`, `none` | Yes |
-| [fzf](fzf.md) | `fzf` colors via `FZF_DEFAULT_OPTS_FILE` | `nixos`, `hjem`, `none` | Yes |
-| [helix](helix.md) | Helix editor UI, syntax, diffs, and diagnostics | `wrapper`, `hjem`, `none` | Yes |
-| [lazygit](lazygit.md) | `lazygit` borders, highlights, and status colors | `nixos`, `wrapper`, `hjem`, `none` | When `programs.lazygit.enable = true` |
-| [starship](starship.md) | Starship named palette (`themix`) | `nixos`, `wrapper`, `hjem`, `none` | When `programs.starship.enable = true` |
-| [yazi](yazi.md) | Yazi file manager flavor (tabs, modes, status, popups) | `nixos`, `wrapper`, `hjem`, `none` | When `programs.yazi.enable = true` |
+| [bat](bat.md) | `bat` TextMate theme and cache | `nixos`, `wrapper`, `hjem`, `none` | `programs.bat.enable` |
+| [btop](btop.md) | `btop` UI, boxes, meter/graph gradients | `wrapper`, `hjem`, `none` | always |
+| [fzf](fzf.md) | `fzf` colors via `FZF_DEFAULT_OPTS_FILE` | `nixos`, `hjem`, `none` | always |
+| [helix](helix.md) | Helix UI, syntax, diffs, diagnostics | `wrapper`, `hjem`, `none` | always |
+| [lazygit](lazygit.md) | `lazygit` borders, highlights, status | `nixos`, `wrapper`, `hjem`, `none` | `programs.lazygit.enable` |
+| [starship](starship.md) | Starship `themix` palette | `nixos`, `wrapper`, `hjem`, `none` | `programs.starship.enable` |
+| [yazi](yazi.md) | Yazi theme / flavor | `nixos`, `wrapper`, `hjem`, `none` | `programs.yazi.enable` |
 
 ## Media & Apps
 
-| Target | What it themes | Modes *(default first)* | Auto-enabled |
+| Target | Themes | Modes *(default first)* | Auto-enable condition |
 | --- | --- | --- | --- |
-| [imv](imv.md) | `imv` image viewer background and overlay | `wrapper`, `hjem`, `none` | Yes |
-| [mpv](mpv.md) | `mpv` on-screen display (OSD) colors | `wrapper`, `hjem`, `none` | Yes |
-| [spicetify](spicetify.md) | Spotify (via `spicetify-nix`) custom color scheme | `nixos`, `none` | When Spicetify is enabled |
-| [zathura](zathura.md) | Zathura UI, completion, highlights, and recolor mode | `wrapper`, `hjem`, `none` | Yes |
-
----
-
-[← Docs home](../index.md)
+| [imv](imv.md) | `imv` background and overlay | `wrapper`, `hjem`, `none` | always |
+| [mpv](mpv.md) | `mpv` OSD colors | `wrapper`, `hjem`, `none` | always |
+| [spicetify](spicetify.md) | `spicetify-nix` custom color scheme | `nixos`, `none` | `programs.spicetify.enable` |
+| [zathura](zathura.md) | Zathura UI, highlights, recolor endpoints | `wrapper`, `hjem`, `none` | always |

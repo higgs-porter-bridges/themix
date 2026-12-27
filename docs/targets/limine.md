@@ -1,37 +1,18 @@
 # Limine
 
-Themes the Limine bootloader menu and its graphical terminal to match the rest of your system from the moment you power on.
+Themes the Limine bootloader menu and graphical terminal.
 
-| | |
-| --- | --- |
-| **Target name** | `limine` |
-| **Modes** | `nixos` (default), `none` |
-| **Auto-enabled** | When `boot.loader.limine.enable = true` |
+- **Target:** `themix.targets.limine`
+- **Modes:** `nixos` (default), `none`
+- **Auto-enable:** when `boot.loader.limine.enable = true`
 
-## What gets themed
+## What it sets
 
-- Boot menu backdrop color
+- Menu backdrop color
 - Branding and help text accent colors
-- Graphical terminal background, foreground, bright foreground, and full 16-color palette
+- Graphical terminal background, foreground, bright foreground, and 16-color palette
 
-## How to enable
+## Modes
 
-With `themix.autoEnable = true`, `limine` turns on automatically whenever Limine is enabled in NixOS. To enable it manually:
-
-```nix
-themix.targets.limine.enable = true;
-```
-
-## Ways to use it
-
-### NixOS (default)
-
-Fills in `boot.loader.limine.style` (`backdrop`, `interface`, and `graphicalTerminal`) using low priority so your own tweaks still override any individual value.
-
-### Pure output
-
-Available at `config.themix.targets.limine.output.style`.
-
----
-
-[← All targets](index.md) · [Docs home](../index.md)
+- **NixOS (`nixos`):** sets `boot.loader.limine.style.{backdrop,interface,graphicalTerminal}` with `lib.mkDefault`.
+- **Output:** `config.themix.targets.limine.output.style`.

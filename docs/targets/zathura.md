@@ -1,54 +1,21 @@
 # Zathura
 
-Themes the Zathura document viewer — including its status bar, input bar, completion menu, notifications, highlights, and recolor (dark/light reading) mode.
+Themes Zathura's UI, highlights, notifications, and document recolor endpoints.
 
-| | |
-| --- | --- |
-| **Target name** | `zathura` |
-| **Modes** | `wrapper` (default), `hjem`, `none` |
-| **Auto-enabled** | Yes (when `themix.autoEnable = true`) |
-| **Supports `autoInclude`** | Yes *(when using `hjem` mode)* |
+- **Target:** `themix.targets.zathura`
+- **Modes:** `wrapper` (default), `hjem`, `none`
+- **Auto-enable:** always (when `themix.autoEnable = true`)
 
-## What gets themed
+## What it sets
 
-- Main background and foreground
-- Completion menu, group headers, and highlighted matches
-- Index view (normal and active rows)
-- Input bar and status bar
-- Notifications (normal, warning, and error)
-- Search highlight and active highlight colors
-- Document recolor light/dark endpoints (`recolor-lightcolor` and `recolor-darkcolor`)
+Default background/foreground, completion menu, index view, input bar, status bar, notifications (normal, warning, error), search highlights, and `recolor-lightcolor` / `recolor-darkcolor`.
 
-## How to enable
+## Modes
 
-With `themix.autoEnable = true`, `zathura` is already on. To enable it manually:
-
-```nix
-themix.targets.zathura.enable = true;
-```
-
-## Ways to use it
-
-### Wrapper (default)
-
-Available at `config.themix.wrapperModules.zathura`, applying `settings` with low priority so your own tweaks win cleanly. See [Delivery Modes](../delivery-modes.md#wrapped-apps-lassuluswrappers).
-
-### Hjem (fallback)
-
-Writes `~/.config/zathura/themix` without touching your `zathura/zathurarc`.
-
-To load it from your own `zathura/zathurarc`, add:
-
-```conf
-include themix
-```
-
-With `autoInclude = true`, themix prepends `include themix` to `zathura/zathurarc`.
-
-### Pure output
-
-Available at `config.themix.targets.zathura.output` (`settings`, `themeText`, `themeFile`, and `wrapperModule`).
-
----
-
-[← All targets](index.md) · [Docs home](../index.md)
+- **Wrapper (`wrapper`):** `config.themix.wrapperModules.zathura` sets `settings` with `lib.mkDefault`.
+- **Hjem (`hjem`):** writes `~/.config/zathura/themix`. Include manually in `zathura/zathurarc`:
+  ```conf
+  include themix
+  ```
+  With `autoInclude = true`, prepends `include themix` to `zathura/zathurarc`.
+- **Output:** `config.themix.targets.zathura.output.{settings,themeText,themeFile,wrapperModule}`.

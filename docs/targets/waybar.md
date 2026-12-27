@@ -1,50 +1,21 @@
 # Waybar
 
-Provides a ready-to-use CSS color palette for your Waybar status bar without forcing a layout or overriding your styling.
+Exports `@define-color` CSS variables for Waybar without touching layout or widget rules.
 
-| | |
-| --- | --- |
-| **Target name** | `waybar` |
-| **Modes** | `wrapper` (default), `hjem`, `none` |
-| **Auto-enabled** | Yes (when `themix.autoEnable = true`) |
-| **Supports `autoInclude`** | Yes *(when using `hjem` mode)* |
+- **Target:** `themix.targets.waybar`
+- **Modes:** `wrapper` (default), `hjem`, `none`
+- **Auto-enable:** always (when `themix.autoEnable = true`)
 
-## What gets themed
+## What it sets
 
-Exports your active palette as `@define-color` variables — including backgrounds, surfaces, borders, text tones, accent (and readable `on_accent`), selection, and named hues (`red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `orange`, `pink`).
+`@define-color` variables for `bg0`, `background`, `surface`, `hover`, `border`, `selection`, `fg0`, `foreground`, `secondary`, `muted`, `accent`, `on_accent`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `orange`, and `pink`.
 
-Your own Waybar CSS stays in charge of layout, spacing, and borders; just reference variables like `@background`, `@foreground`, `@surface`, or `@accent`.
+## Modes
 
-## How to enable
-
-With `themix.autoEnable = true`, `waybar` is already on. To enable it manually:
-
-```nix
-themix.targets.waybar.enable = true;
-```
-
-## Ways to use it
-
-### Wrapper (default)
-
-Available at `config.themix.wrapperModules.waybar`, prepending an `@import` for the generated stylesheet to `style.css`. See [Delivery Modes](../delivery-modes.md#wrapped-apps-lassuluswrappers).
-
-### Hjem (fallback)
-
-Writes `~/.config/waybar/themix.css` without touching your `waybar/style.css`.
-
-To load the variables in your own `waybar/style.css`, add this at the top:
-
-```css
-@import "themix.css";
-```
-
-With `autoInclude = true`, themix prepends `@import "themix.css";` to `waybar/style.css`.
-
-### Pure output
-
-Available at `config.themix.targets.waybar.output` (`css`, `cssFile`, and `wrapperModule`).
-
----
-
-[← All targets](index.md) · [Docs home](../index.md)
+- **Wrapper (`wrapper`):** `config.themix.wrapperModules.waybar` prepends `@import "<store path>";` to `style.css`.
+- **Hjem (`hjem`):** writes `~/.config/waybar/themix.css`. Import manually in `waybar/style.css`:
+  ```css
+  @import "themix.css";
+  ```
+  With `autoInclude = true`, prepends `@import "themix.css";` to `waybar/style.css`.
+- **Output:** `config.themix.targets.waybar.output.{css,cssFile,wrapperModule}`.

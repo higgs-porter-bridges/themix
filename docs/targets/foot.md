@@ -1,63 +1,30 @@
 # Foot
 
-Themes the Foot Wayland terminal emulator with your palette, monospace font, and optional background opacity.
+Themes the Foot Wayland terminal emulator.
 
-| | |
-| --- | --- |
-| **Target name** | `foot` |
-| **Modes** | `nixos` (default), `wrapper`, `hjem`, `none` |
-| **Auto-enabled** | When `programs.foot.enable = true` |
-| **Supports `autoInclude`** | Yes *(when using `hjem` mode)* |
-| **Also uses** | `themix.fonts.monospace`, `themix.opacity.terminal` |
+- **Target:** `themix.targets.foot`
+- **Modes:** `nixos` (default), `wrapper`, `hjem`, `none`
+- **Auto-enable:** when `programs.foot.enable = true`
+- **Reads:** `themix.fonts.monospace`, `themix.opacity.terminal`
 
-## What gets themed
+## What it sets
 
-- Background, foreground, and selection colors
-- Normal and bright 16-color terminal palette (`regular0`–`7`, `bright0`–`7`)
-- Monospace font family and size (when configured)
-- Background opacity (`alpha`, when configured)
+Background, foreground, selection, 16-color palette (`regular0`..`7`, `bright0`..`7`), `main.font`, and `colors.alpha`.
 
-## How to enable
+## Modes
 
-With `themix.autoEnable = true`, `foot` turns on automatically whenever `programs.foot.enable = true` is set in NixOS. To enable it manually:
-
-```nix
-themix.targets.foot.enable = true;
-```
-
-## Ways to use it
-
-### NixOS (default)
-
-Sets `programs.foot.settings` with low priority (writing `/etc/xdg/foot/foot.ini`), so any option you set directly in `programs.foot.settings` still wins. No files are written into your home directory.
-
-### Wrapper
-
-Available at `config.themix.wrapperModules.foot`, applying `settings` with low priority so your overrides win cleanly. See [Delivery Modes](../delivery-modes.md#wrapped-apps-lassuluswrappers).
-
-### Hjem (fallback)
-
-Writes `~/.config/foot/themix.ini` without touching your `foot.ini`.
-
-To load it from your own `foot/foot.ini`, add:
-
-```ini
-include=~/.config/foot/themix.ini
-```
-
-With `autoInclude = true`, themix prepends an `include=` line pointing at the generated store file to `foot/foot.ini`.
-
-### Pure output
-
-Available at `config.themix.targets.foot.output` (`colors`, `settings`, `configFile`, and `wrapperModule`).
+- **NixOS (`nixos`):** sets `programs.foot.settings` with `lib.mkDefault` (writes `/etc/xdg/foot/foot.ini`).
+- **Wrapper (`wrapper`):** `config.themix.wrapperModules.foot` sets `settings` with `lib.mkDefault`.
+- **Hjem (`hjem`):** writes `~/.config/foot/themix.ini`. Include manually in `foot/foot.ini`:
+  ```ini
+  include=~/.config/foot/themix.ini
+  ```
+  With `autoInclude = true`, prepends `include=<store path>` to `foot/foot.ini`.
+- **Output:** `config.themix.targets.foot.output.{colors,settings,configFile,wrapperModule}`.
 
 ## Options
 
-All live under `themix.targets.foot`:
+Under `themix.targets.foot`:
 
-- `applyFonts` (default: `true`) — apply `themix.fonts.monospace` when configured.
-- `applyOpacity` (default: `true`) — apply `themix.opacity.terminal` when configured.
-
----
-
-[← All targets](index.md) · [Docs home](../index.md)
+- `applyFonts` (default: `true`) - apply `themix.fonts.monospace`.
+- `applyOpacity` (default: `true`) - apply `themix.opacity.terminal`.

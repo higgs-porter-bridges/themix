@@ -1,60 +1,24 @@
 # Qt
 
-Themes Qt 5 and Qt 6 applications using `qt5ct` and `qt6ct` with a matching palette, the Fusion style, and your chosen fonts.
+Themes Qt 5 and Qt 6 apps via `qt5ct` and `qt6ct`.
 
-| | |
-| --- | --- |
-| **Target name** | `qt` |
-| **Modes** | `both` (default), `nixos`, `hjem`, `none` |
-| **Auto-enabled** | Yes (when `themix.autoEnable = true`) |
-| **Also uses** | `themix.fonts.sansSerif` (general UI), `themix.fonts.monospace` (fixed-width) |
+- **Target:** `themix.targets.qt`
+- **Modes:** `both` (default), `nixos`, `hjem`, `none`
+- **Auto-enable:** always (when `themix.autoEnable = true`)
+- **Reads:** `themix.fonts.sansSerif` (general), `themix.fonts.monospace` (fixed)
 
-## What gets themed
+## What it sets
 
-- Active, inactive, and disabled color roles for Qt widgets (windows, text, buttons, borders, selections, links, tooltips, and placeholders)
-- Sets the widget style to `Fusion` with your custom palette enabled
-- Applies your sans-serif font as the general UI font and your monospace font as the fixed-width font (when configured)
+- `qt.enable = true` and `qt.platformTheme = "qt5ct"` on NixOS
+- Active, inactive, and disabled `QPalette` color roles for `qt5ct`/`qt6ct`
+- `Fusion` style with custom palette and configured fonts
 
-## How to enable
+## Modes
 
-With `themix.autoEnable = true`, `qt` is already on. To enable it manually:
-
-```nix
-themix.targets.qt.enable = true;
-```
-
-## Ways to use it
-
-### Both (default)
-
-Runs the NixOS and Hjem parts together.
-
-### NixOS (`mode = "nixos"` or `"both"`)
-
-Sets `qt.enable = true` and `qt.platformTheme = "qt5ct"` with low priority so your own Qt settings still win.
-
-### Hjem (`mode = "hjem"` or `"both"`)
-
-Always writes the color scheme files:
-
-- `~/.config/qt5ct/colors/themix.conf`
-- `~/.config/qt6ct/colors/themix.conf`
-
-By default, it also writes:
-
-- `~/.config/qt5ct/qt5ct.conf`
-- `~/.config/qt6ct/qt6ct.conf`
-
-Both config files are written with low priority so your own definitions still win. If you'd rather maintain `qt5ct.conf` / `qt6ct.conf` yourself and just pick the `themix` color scheme inside them, turn off `manageConfig` (below).
-
-### Pure output
-
-Available at `config.themix.targets.qt.output` (`colorScheme`, `colorSchemeFile`, `qtctSettings`, `qt5ctFile`, and `qt6ctFile`).
+- **NixOS (`nixos`, `both`):** sets `qt.enable` and `qt.platformTheme = "qt5ct"` with `lib.mkDefault`.
+- **Hjem (`hjem`, `both`):** writes `qt{5,6}ct/colors/themix.conf`, and writes `qt{5,6}ct/qt{5,6}ct.conf` with `lib.mkDefault` when `hjem.manageConfig = true`.
+- **Output:** `config.themix.targets.qt.output.{colorScheme,colorSchemeFile,qtctSettings,qt5ctFile,qt6ctFile}`.
 
 ## Options
 
-- `themix.targets.qt.hjem.manageConfig` (default: `true`) — write `qt5ct/qt5ct.conf` and `qt6ct/qt6ct.conf` in Hjem mode.
-
----
-
-[← All targets](index.md) · [Docs home](../index.md)
+- `themix.targets.qt.hjem.manageConfig` (default: `true`) - write `qt5ct.conf` and `qt6ct.conf` in Hjem mode. Disable if you manage those files yourself and only want the color scheme files.
