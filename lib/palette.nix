@@ -268,6 +268,140 @@ let
       base16 = { };
     } lines;
 
+  # Pick the highest-contrast foreground candidate from a Base16/Base24 set
+  # so schemes where `base07` is a muted/accent tone (e.g. Nord, Rose Pine,
+  # Catppuccin Latte) still produce legible bright text.
+  pickBase16Fg0 =
+    norm:
+    let
+      candidates = builtins.filter (k: norm ? ${k}) [
+        "base07"
+        "base06"
+        "base05"
+      ];
+    in
+    if candidates == [ ] then
+      null
+    else if !(norm ? base00) then
+      norm.${builtins.head candidates}
+    else
+      let
+        bg = norm.base00;
+        best = builtins.foldl' (
+          acc: k: if contrastRatio bg norm.${k} > contrastRatio bg norm.${acc} then k else acc
+        ) (builtins.head candidates) (builtins.tail candidates);
+      in
+      norm.${best};
+
+  # Pure-Nix parser for Catppuccin's official `palette/palette.json`.
+  fromCatppuccinPalette =
+    path: flavor:
+    let
+      json = builtins.fromJSON (builtins.readFile path);
+      f = json.${flavor};
+      c = f.colors;
+    in
+    {
+      polarity = if f.dark then "dark" else "light";
+      colors = {
+        bg0 = c.crust.hex;
+        bg1 = c.base.hex;
+        bg2 = c.surface0.hex;
+        bg3 = c.surface1.hex;
+        bg4 = c.surface2.hex;
+        sel0 = c.surface1.hex;
+        fg0 = c.text.hex;
+        fg1 = c.text.hex;
+        fg2 = c.subtext0.hex;
+        fg3 = c.overlay0.hex;
+        background = c.base.hex;
+        foreground = c.text.hex;
+        surface = c.surface0.hex;
+        hover = c.surface1.hex;
+        border = c.surface2.hex;
+        selection = c.surface1.hex;
+        secondary = c.subtext0.hex;
+        muted = c.overlay0.hex;
+        accent = c.blue.hex;
+        cursor = c.rosewater.hex;
+        black = c.surface1.hex;
+        red = c.red.hex;
+        green = c.green.hex;
+        yellow = c.yellow.hex;
+        blue = c.blue.hex;
+        magenta = c.mauve.hex;
+        cyan = c.teal.hex;
+        white = c.subtext1.hex;
+        orange = c.peach.hex;
+        pink = c.pink.hex;
+      };
+      bright = {
+        black = c.surface2.hex;
+        red = c.red.hex;
+        green = c.green.hex;
+        yellow = c.yellow.hex;
+        blue = c.blue.hex;
+        magenta = c.mauve.hex;
+        cyan = c.teal.hex;
+        white = c.subtext0.hex;
+      };
+    };
+
+  # Pure-Nix parser for Kitty theme files (used for upstream `tokyonight.nvim`).
+  fromKittyTheme =
+    path:
+    let
+      lines = lib.splitString "\n" (builtins.readFile path);
+      parseLine =
+        acc: line:
+        let
+          m = builtins.match "^[[:space:]]*([a-zA-Z0-9_]+)[[:space:]]+(#[0-9a-fA-F]{3,8})[[:space:]]*$" line;
+        in
+        if m != null then
+          acc
+          // {
+            ${builtins.elemAt m 0} = normalizeHex (builtins.elemAt m 1);
+          }
+        else
+          acc;
+      kv = builtins.foldl' parseLine { } lines;
+      opt = name: key: lib.optionalAttrs (kv ? ${key}) { ${name} = kv.${key}; };
+    in
+    {
+      polarity = "dark";
+      colors =
+        opt "background" "background"
+        // opt "bg1" "background"
+        // opt "bg0" "color0"
+        // opt "foreground" "foreground"
+        // opt "fg1" "foreground"
+        // opt "cursor" "cursor"
+        // opt "selection" "selection_background"
+        // opt "sel0" "selection_background"
+        // opt "surface" "inactive_tab_background"
+        // opt "bg2" "inactive_tab_background"
+        // opt "muted" "inactive_tab_foreground"
+        // opt "accent" "active_border_color"
+        // opt "black" "color0"
+        // opt "red" "color1"
+        // opt "green" "color2"
+        // opt "yellow" "color3"
+        // opt "blue" "color4"
+        // opt "magenta" "color5"
+        // opt "cyan" "color6"
+        // opt "white" "color7"
+        // opt "orange" "color16";
+      bright =
+        opt "black" "color8"
+        // opt "red" "color9"
+        // opt "green" "color10"
+        // opt "yellow" "color11"
+        // opt "blue" "color12"
+        // opt "magenta" "color13"
+        // opt "cyan" "color14"
+        // opt "white" "color15";
+    };
+
   # Convert a Base16 (base00..base0F) or Base24 (optional base10..base17) attrset
   # into themix `{ colors, bright }`. Keys are matched case-insensitively.
   fromBase16 =
@@ -275,6 +409,7 @@ let
     let
       norm = lib.mapAttrs' (k: v: lib.nameValuePair (lib.toLower k) (normalizeHex v)) b16;
       opt = name: key: lib.optionalAttrs (norm ? ${key}) { ${name} = norm.${key}; };
+      fg0 = pickBase16Fg0 norm;
     in
     {
       colors =
@@ -292,7 +427,7 @@ let
         // opt "foreground" "base05"
         // opt "fg1" "base05"
         // opt "cursor" "base05"
-        // opt "fg0" "base07"
+        // lib.optionalAttrs (fg0 != null) { inherit fg0; }
         // opt "black" "base00"
         // opt "red" "base08"
         // opt "orange" "base09"
@@ -313,13 +448,14 @@ let
         // opt "cyan" "base15"
         // opt "blue" "base16"
         // opt "magenta" "base17"
-        // opt "white" "base07";
+        // lib.optionalAttrs (fg0 != null) { white = fg0; };
     };
 
   # Resolve a theme configuration into a canonical, ready-to-consume palette
   # and token set for targets and ad-hoc consumers.
   resolveTheme =
     {
+      pkgs ? null,
       name ? null,
       scheme ? null,
       polarity ? null,
@@ -358,7 +494,24 @@ let
         else
           null;
 
-      preset = if activeSchemeName != null then schemes.${activeSchemeName} else null;
+      preset =
+        if activeSchemeName != null then
+          if pkgs == null then
+            throw "themix: resolving built-in scheme '${activeSchemeName}' requires 'pkgs' (pass pkgs, or provide base16File/base16/colors)."
+          else
+            schemes.${activeSchemeName}.load {
+              inherit pkgs;
+              paletteLib = {
+                inherit
+                  fromBase16
+                  fromBase16Yaml
+                  fromCatppuccinPalette
+                  fromKittyTheme
+                  ;
+              };
+            }
+        else
+          null;
 
       resolvedPolarity =
         if polarity != null then
@@ -579,6 +732,8 @@ in
     ensureHash
     fromBase16
     fromBase16Yaml
+    fromCatppuccinPalette
+    fromKittyTheme
     hexToRgb
     hexToRgbString
     isValidHex

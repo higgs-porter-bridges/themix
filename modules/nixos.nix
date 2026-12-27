@@ -11,7 +11,7 @@ let
   targets = import ../targets;
 
   cfg = config.themix;
-  resolvedTheme = core.resolveFromConfig cfg;
+  resolvedTheme = core.resolveFromConfig pkgs cfg;
 
   hasOption = path: lib.hasAttrByPath path options;
   serviceEnabled = path: hasOption path && (lib.attrByPath path false config);

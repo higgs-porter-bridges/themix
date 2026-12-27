@@ -30,6 +30,7 @@ let
 
       theme = paletteLib.resolveTheme {
         inherit
+          pkgs
           name
           scheme
           polarity

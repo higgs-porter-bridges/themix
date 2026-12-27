@@ -12,7 +12,7 @@ let
 
   osDefaults = osConfig.themix or { };
   cfg = config.themix;
-  resolvedTheme = core.resolveFromConfig cfg;
+  resolvedTheme = core.resolveFromConfig pkgs cfg;
 
   evaluatedTargets = lib.mapAttrs (
     name: target:

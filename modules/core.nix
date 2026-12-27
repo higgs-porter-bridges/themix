@@ -384,8 +384,9 @@ let
     ) targets;
 
   resolveFromConfig =
-    cfg:
+    pkgs: cfg:
     paletteLib.resolveTheme {
+      inherit pkgs;
       inherit (cfg)
         name
         scheme

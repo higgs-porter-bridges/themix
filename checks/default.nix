@@ -115,6 +115,22 @@ let
     scheme = "tokyo-night";
     colors.accent = "#ff007c";
   };
+  pureNord = self.lib.mkTheme {
+    inherit pkgs;
+    scheme = "nord";
+  };
+  pureRosePine = self.lib.mkTheme {
+    inherit pkgs;
+    scheme = "rose-pine";
+  };
+  pureGruvbox = self.lib.mkTheme {
+    inherit pkgs;
+    scheme = "gruvbox-dark";
+  };
+  pureMocha = self.lib.mkTheme {
+    inherit pkgs;
+    scheme = "catppuccin-mocha";
+  };
   pureMinimal = self.lib.mkTheme {
     inherit pkgs;
     colors = {
@@ -478,7 +494,7 @@ let
     (assertCheck "default-dark-preset" (
       pureDefaultDark.scheme == "carbonfox"
       && pureDefaultDark.isDark
-      && pureDefaultDark.raw.background == "0b0b0b"
+      && pureDefaultDark.raw.background == "161616"
     ) "default dark preset mismatch")
     (assertCheck "default-light-preset" (
       pureDefaultLight.scheme == "catppuccin-latte"
@@ -488,8 +504,15 @@ let
     (assertCheck "tokyo-override" (
       pureTokyoOverride.name == "tokyo-night"
       && pureTokyoOverride.colors.background == "#1a1b26"
+      && pureTokyoOverride.colors.red == "#f7768e"
       && pureTokyoOverride.colors.accent == "#ff007c"
     ) "scheme override mismatch")
+    (assertCheck "all-builtin-schemes-official" (
+      pureNord.colors.fg0 == "#eceff4"
+      && pureRosePine.colors.fg0 == "#e0def4"
+      && pureGruvbox.colors.background == "#282828"
+      && pureMocha.colors.background == "#1e1e2e"
+    ) "built-in nixpkgs scheme resolution mismatch")
     (assertCheck "minimal-derivation" (
       pureMinimal.colors.accent == "#aabbcc"
       && pureMinimal.colors.surface != pureMinimal.colors.background
@@ -517,7 +540,7 @@ let
       && pureDefaultLight.on.yellow == pureDefaultLight.colors.fg0
     ) "light WCAG contrast foreground mismatch")
     (assertCheck "render-template" (
-      pureTemplateRendered == "carbonfox|dark|#0b0b0b|78a9ff|120, 169, 255|#060606"
+      pureTemplateRendered == "carbonfox|dark|#161616|78a9ff|120, 169, 255|#111111"
     ) "renderTemplate mismatch: ${pureTemplateRendered}")
     (assertCheck "palette-ansi16" (builtins.length pureTheme.ansi16 == 16) "ansi16 must have 16 colors")
     (assertCheck "palette-rgb" (pureTheme.rgbString.accent == "120, 169, 255") "rgbString mismatch")
@@ -525,7 +548,7 @@ let
     # NixOS autoEnable, service detection, and custom mkTargetModule
     (assertCheck "autoEnable-limine-active" (
       nixosAutoEval.config.themix.targets.limine.enable
-      && nixosAutoEval.config.boot.loader.limine.style.backdrop == "0b0b0b"
+      && nixosAutoEval.config.boot.loader.limine.style.backdrop == "161616"
     ) "limine should auto-enable when boot.loader.limine.enable = true")
     (assertCheck "autoEnable-ly-inactive" (
       !nixosAutoEval.config.themix.targets.ly.enable
@@ -547,7 +570,7 @@ let
     ) "cursor/fonts/limine should stay disabled when unconfigured")
     (assertCheck "spicetify-custom-scheme" (
       nixosAutoEval.config.programs.spicetify.colorScheme == "custom"
-      && nixosAutoEval.config.programs.spicetify.customColorScheme.main == "0b0b0b"
+      && nixosAutoEval.config.programs.spicetify.customColorScheme.main == "161616"
     ) "spicetify should set colorScheme = custom and customColorScheme")
     (assertCheck "fzf-opts-file-no-clash" (
       nixosAutoEval.config.environment.variables ? FZF_DEFAULT_OPTS_FILE
@@ -562,7 +585,7 @@ let
       && nixosAutoEval.config.environment.variables.HYPRCURSOR_THEME == "Bibata-Modern-Ice"
     ) "cursor variables mismatch")
     (assertCheck "ly-bg" (
-      nixosHjemModeEval.config.services.displayManager.ly.settings.bg == "0x000b0b0b"
+      nixosHjemModeEval.config.services.displayManager.ly.settings.bg == "0x00161616"
     ) "ly bg mismatch")
 
     # Wrapper modules exposed regardless of mode & zero-clash merging
@@ -593,18 +616,18 @@ let
       ]
     ) "expected wrapperModules missing")
     (assertCheck "wrapper-ghostty-override" (
-      evalGhosttyWrapper.config.settings.background == "#0b0b0b"
+      evalGhosttyWrapper.config.settings.background == "#161616"
       && evalGhosttyWrapper.config.settings.background-opacity == 0.8
       && evalGhosttyWrapper.config.settings.window-padding-x == 20
     ) "ghostty wrapper merge mismatch")
     (assertCheck "wrapper-niri-freeform-no-clash" (
       evalNiriFreeform.config.settings.cursor.xcursor-size == 32
-      && evalNiriFreeform.config.settings.layout.background-color == "#0b0b0b"
+      && evalNiriFreeform.config.settings.layout.background-color == "#161616"
     ) "niri freeform wrapper clashed with user cursor")
     (assertCheck "wrapper-yazi-leaf-merge" (
       evalYaziWrapper.config.theme.mgr.hovered.bold == false
-      && evalYaziWrapper.config.theme.mgr.hovered.bg == "#2a2a2a"
-      && evalYaziWrapper.config.theme.mgr.hovered.fg == "#f9fbff"
+      && evalYaziWrapper.config.theme.mgr.hovered.bg == "#353535"
+      && evalYaziWrapper.config.theme.mgr.hovered.fg == "#f2f4f8"
     ) "yazi wrapper did not preserve sibling keys on override")
     (assertCheck "wrapper-lazygit-merge" (
       evalLazygitWrapper.config.settings.gui.showIcons == true
@@ -690,7 +713,7 @@ let
       && hjemAutoInclude.config.xdg.config.files ? "fuzzel/fuzzel.ini"
       && !(hjemAutoInclude.config.xdg.config.files ? "btop/btop.conf")
       && hjemAutoInclude.config.themix.resolved.colors.accent == "#ff007c"
-      && hjemAutoInclude.config.themix.resolved.colors.background == "#0b0b0b"
+      && hjemAutoInclude.config.themix.resolved.colors.background == "#161616"
     ) "hjem autoInclude + per-target override + color inheritance mismatch")
     (assertCheck "hjem-wrapper-mode-skips-apps" (
       !(hjemWrapperMode.config.xdg.config.files ? "ghostty/themix.conf")
@@ -711,42 +734,42 @@ in
     assert lib.all lib.id assertions;
     pkgs.runCommand "themix-check-targets" { } ''
       # Ghostty
-      grep -q '^background = #0b0b0b$' ${pureTheme.targets.ghostty.output.themeFile}
-      grep -q '^palette = 0=#282828$' ${pureTheme.targets.ghostty.output.themeFile}
-      grep -q '^palette = 15=#e4e4e5$' ${pureTheme.targets.ghostty.output.themeFile}
+      grep -q '^background = #161616$' ${pureTheme.targets.ghostty.output.themeFile}
+      grep -q '^palette = 0=#161616$' ${pureTheme.targets.ghostty.output.themeFile}
+      grep -q '^palette = 15=#f2f4f8$' ${pureTheme.targets.ghostty.output.themeFile}
       ! grep -q '^font-family' ${pureTheme.targets.ghostty.output.themeFile}
       grep -q '^font-family = Hasklug Nerd Font$' ${pureTheme.targets.ghostty.output.configFile}
       grep -q '^background-opacity = 0\.42' ${pureTheme.targets.ghostty.output.configFile}
 
       # GTK & Qt
-      grep -q '@define-color window_bg_color #0b0b0b;' ${pureTheme.targets.gtk.output.cssFile}
-      grep -q '@define-color accent_fg_color #060606;' ${pureTheme.targets.gtk.output.cssFile}
+      grep -q '@define-color window_bg_color #161616;' ${pureTheme.targets.gtk.output.cssFile}
+      grep -q '@define-color accent_fg_color #111111;' ${pureTheme.targets.gtk.output.cssFile}
       grep -q '^gtk-application-prefer-dark-theme=true$' ${pureTheme.targets.gtk.output.settingsFile}
       grep -q '^active_colors=#fff2f4f8,' ${pureTheme.targets.qt.output.colorSchemeFile}
 
       # Existing terminal & desktop apps
-      grep -q '^theme\[main_bg\]="#0b0b0b"$' ${pureTheme.targets.btop.output.themeFile}
-      grep -q 'default-bg "#0b0b0b"' ${pureTheme.targets.zathura.output.themeFile}
+      grep -q '^theme\[main_bg\]="#161616"$' ${pureTheme.targets.btop.output.themeFile}
+      grep -q 'default-bg "#161616"' ${pureTheme.targets.zathura.output.themeFile}
       grep -q 'osd-color="#f2f4f8"' ${pureTheme.targets.mpv.output.confFile}
-      grep -q 'background=0b0b0b' ${pureTheme.targets.imv.output.configFile}
+      grep -q 'background=161616' ${pureTheme.targets.imv.output.configFile}
       grep -q 'fg = "#33b1ff"' ${pureTheme.targets.yazi.output.flavorFile}
       grep -q 'dark = "themix"' ${pureTheme.targets.yazi.output.flavorSelectorFile}
       grep -q 'activeBorderColor:' ${pureTheme.targets.lazygit.output.configFile}
       grep -q '^  xcursor-theme "Bibata-Modern-Ice"$' ${pureTheme.targets.niri.output.kdlFile}
       grep -q 'active-color "#78a9ff"' ${pureTheme.targets.niri.output.kdlFile}
-      grep -q 'bg:#0b0b0b' ${pureTheme.targets.fzf.output.optsFile}
+      grep -q 'bg:#161616' ${pureTheme.targets.fzf.output.optsFile}
 
       # New Wayland & CLI targets
-      grep -q 'background=0b0b0bff' ${pureTheme.targets.fuzzel.output.configFile}
+      grep -q 'background=161616ff' ${pureTheme.targets.fuzzel.output.configFile}
       grep -q 'accent: #78a9ff;' ${pureTheme.targets.rofi.output.themeFile}
       grep -q '@define-color accent #78a9ff;' ${pureTheme.targets.waybar.output.cssFile}
-      grep -q 'background-color=#0b0b0b' ${pureTheme.targets.mako.output.configFile}
-      grep -q '<string>#0b0b0b</string>' ${pureTheme.targets.bat.output.themeFile}
+      grep -q 'background-color=#161616' ${pureTheme.targets.mako.output.configFile}
+      grep -q '<string>#161616</string>' ${pureTheme.targets.bat.output.themeFile}
       grep -q 'pane-active-border-style "fg=#78a9ff"' ${pureTheme.targets.tmux.output.confFile}
       grep -q 'palette = "themix"' ${pureTheme.targets.starship.output.configFile}
-      grep -q 'regular0=282828' ${pureTheme.targets.foot.output.configFile}
-      grep -q '^background #0b0b0b$' ${pureTheme.targets.kitty.output.configFile}
-      grep -q 'background = "#0b0b0b"' ${pureTheme.targets.alacritty.output.configFile}
+      grep -q 'regular0=161616' ${pureTheme.targets.foot.output.configFile}
+      grep -q '^background #161616$' ${pureTheme.targets.kitty.output.configFile}
+      grep -q 'background = "#161616"' ${pureTheme.targets.alacritty.output.configFile}
       grep -q 'keyword = "#be95ff"' ${pureTheme.targets.helix.output.themeFile}
 
       touch $out
