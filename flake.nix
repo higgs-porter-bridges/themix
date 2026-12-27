@@ -77,6 +77,7 @@
           docs = pkgs.runCommand "themix-docs" { nativeBuildInputs = [ pkgs.ndg ]; } ''
             ndg -c ${./ndg.toml} html \
               --input-dir ${./docs} \
+              --template-dir ${./templates/ndg} \
               --output-dir "$out" \
               --module-options "${optionsDoc.optionsJSON}/share/doc/nixos/options.json" \
               --revision master
