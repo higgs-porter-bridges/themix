@@ -20,7 +20,7 @@ let
       fonts ? { },
       cursor ? { },
       opacity ? { },
-      defaultAppMode ? "hjem",
+      defaultAppMode ? "wrapper",
       autoInclude ? false,
       targetConfig ? { },
       extraTargets ? { },

@@ -169,14 +169,16 @@ let
 
       defaultAppMode = lib.mkOption {
         type = lib.types.enum [
-          "hjem"
           "wrapper"
+          "hjem"
           "none"
         ];
-        default = "hjem";
+        default = "wrapper";
         description = ''
-          Default delivery mode for application targets. Set to `"wrapper"` if you wrap
-          your apps and do not want Hjem writing `~/.config` files.
+          Default delivery mode for application targets that do not have a native
+          NixOS `programs.*` module. Defaults to `"wrapper"` to avoid writing files
+          into the home directory; set to `"hjem"` as a fallback if you prefer
+          declarative user dotfiles in `~/.config`.
         '';
       };
 
@@ -340,7 +342,7 @@ let
         && (isRoot || !(osDefaults.autoEnable or false) || !osHasTarget || newlyConfiguredInHjem);
 
       shouldApplyAppMode =
-        isRoot || !osHasTarget || (cfg.defaultAppMode != (osDefaults.defaultAppMode or "hjem"));
+        isRoot || !osHasTarget || (cfg.defaultAppMode != (osDefaults.defaultAppMode or "wrapper"));
 
       targetEligibleForAutoEnable =
         if !(target.autoEnable or true) then

@@ -1,11 +1,16 @@
 {
   modes = [
-    "hjem"
+    "nixos"
     "wrapper"
+    "hjem"
     "none"
   ];
-  defaultMode = "hjem";
-  isApp = true;
+  defaultMode = "nixos";
+  autoEnableIf = [
+    "programs"
+    "lazygit"
+    "enable"
+  ];
   supportsAutoInclude = true;
   autoIncludeDescription = ''
     Override `themix.hjem.autoInclude` for lazygit. When true, writes
@@ -21,6 +26,7 @@
       theme,
       cfg,
       autoInclude ? false,
+      hasOption ? _: false,
       ...
     }:
     let
@@ -69,7 +75,17 @@
 
       inherit wrapperModule;
 
-      nixos = { };
+      nixos =
+        lib.optionalAttrs
+          (hasOption [
+            "programs"
+            "lazygit"
+          ])
+          (
+            lib.mkIf (cfg.mode == "nixos") {
+              programs.lazygit.settings.gui.theme = lib.mapAttrs (_: lib.mkDefault) guiTheme;
+            }
+          );
 
       hjem = lib.mkIf (cfg.mode == "hjem") {
         xdg.config.files = lib.mkMerge [

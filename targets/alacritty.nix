@@ -1,10 +1,10 @@
 {
   modes = [
-    "hjem"
     "wrapper"
+    "hjem"
     "none"
   ];
-  defaultMode = "hjem";
+  defaultMode = "wrapper";
   isApp = true;
   supportsAutoInclude = true;
   autoIncludeDescription = ''

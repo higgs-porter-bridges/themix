@@ -1,11 +1,16 @@
 {
   modes = [
-    "hjem"
+    "nixos"
     "wrapper"
+    "hjem"
     "none"
   ];
-  defaultMode = "hjem";
-  isApp = true;
+  defaultMode = "nixos";
+  autoEnableIf = [
+    "programs"
+    "yazi"
+    "enable"
+  ];
   supportsAutoInclude = true;
   autoIncludeDescription = ''
     Override `themix.hjem.autoInclude` for Yazi. When true, writes
@@ -20,6 +25,7 @@
       theme,
       cfg,
       autoInclude ? false,
+      hasOption ? _: false,
       ...
     }:
     let
@@ -281,7 +287,17 @@
 
       inherit wrapperModule;
 
-      nixos = { };
+      nixos =
+        lib.optionalAttrs
+          (hasOption [
+            "programs"
+            "yazi"
+          ])
+          (
+            lib.mkIf (cfg.mode == "nixos") {
+              programs.yazi.settings.theme = lib.mapAttrsRecursive (_: lib.mkDefault) settings;
+            }
+          );
 
       hjem = lib.mkIf (cfg.mode == "hjem") {
         xdg.config.files = lib.mkMerge [

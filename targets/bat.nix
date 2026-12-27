@@ -1,11 +1,16 @@
 {
   modes = [
-    "hjem"
+    "nixos"
     "wrapper"
+    "hjem"
     "none"
   ];
-  defaultMode = "hjem";
-  isApp = true;
+  defaultMode = "nixos";
+  autoEnableIf = [
+    "programs"
+    "bat"
+    "enable"
+  ];
   supportsAutoInclude = true;
   autoIncludeDescription = ''
     Override `themix.hjem.autoInclude` for bat. When true, prepends
@@ -19,6 +24,7 @@
       theme,
       cfg,
       autoInclude ? false,
+      hasOption ? _: false,
       ...
     }:
     let
@@ -73,8 +79,17 @@
       themeFile = pkgs.writeText "themix-bat.tmTheme" themeText;
       configFile = pkgs.writeText "themix-bat.conf" ''--theme="themix"'' + "\n";
 
+      cacheDir = pkgs.runCommand "themix-bat-cache" { nativeBuildInputs = [ pkgs.bat ]; } ''
+        mkdir -p config/themes "$out"
+        cp ${themeFile} config/themes/themix.tmTheme
+        BAT_CONFIG_DIR="$PWD/config" BAT_CACHE_PATH="$out" bat cache --build
+      '';
+
       wrapperModule = {
-        env.BAT_THEME = lib.mkDefault "themix";
+        env = {
+          BAT_THEME = lib.mkDefault "themix";
+          BAT_CACHE_PATH = lib.mkDefault "${cacheDir}";
+        };
       };
     in
     {
@@ -83,13 +98,25 @@
           themeText
           themeFile
           configFile
+          cacheDir
           wrapperModule
           ;
       };
 
       inherit wrapperModule;
 
-      nixos = { };
+      nixos =
+        lib.optionalAttrs
+          (hasOption [
+            "programs"
+            "bat"
+          ])
+          (
+            lib.mkIf (cfg.mode == "nixos") {
+              programs.bat.settings.theme = lib.mkDefault "themix";
+              environment.variables.BAT_CACHE_PATH = lib.mkDefault "${cacheDir}";
+            }
+          );
 
       hjem = lib.mkIf (cfg.mode == "hjem") {
         xdg.config.files = lib.mkMerge [

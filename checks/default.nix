@@ -201,14 +201,21 @@ let
 
           config = {
             boot.loader.limine.enable = true;
-            programs.spicetify.enable = true;
+            programs = {
+              bat.enable = true;
+              foot.enable = true;
+              lazygit.enable = true;
+              spicetify.enable = true;
+              starship.enable = true;
+              tmux.enable = true;
+              yazi.enable = true;
+            };
             services.mockStashd.enable = true;
             environment.variables.FZF_DEFAULT_OPTS = "--height 40% --layout=reverse";
 
             themix = baseThemeArgs // {
               enable = true;
               autoEnable = true;
-              defaultAppMode = "wrapper";
               targets.mpv.enable = false; # explicit opt-out must beat autoEnable
             };
           };
@@ -240,7 +247,10 @@ let
         themix = baseThemeArgs // {
           enable = true;
           targets = {
-            ghostty.enable = true;
+            ghostty = {
+              enable = true;
+              mode = "hjem";
+            };
             ly.enable = true;
           };
         };
@@ -405,16 +415,42 @@ let
       default = { };
     };
 
+  hjemFallbackThemix = baseThemeArgs // {
+    enable = true;
+    autoEnable = true;
+    defaultAppMode = "hjem";
+    targets = {
+      customIde.enable = true;
+      bat = {
+        enable = true;
+        mode = "hjem";
+      };
+      foot = {
+        enable = true;
+        mode = "hjem";
+      };
+      lazygit = {
+        enable = true;
+        mode = "hjem";
+      };
+      starship = {
+        enable = true;
+        mode = "hjem";
+      };
+      tmux = {
+        enable = true;
+        mode = "hjem";
+      };
+      yazi = {
+        enable = true;
+        mode = "hjem";
+      };
+    };
+  };
+
   mkHjemEval =
     {
-      osThemix ? (
-        baseThemeArgs
-        // {
-          enable = true;
-          autoEnable = true;
-          targets.customIde.enable = true;
-        }
-      ),
+      osThemix ? hjemFallbackThemix,
       extraModule ? { },
       extraHjemModules ? [ (self.lib.mkHjemTargetModule "customIde" customIdeTarget) ],
     }:
@@ -567,7 +603,32 @@ let
       !nixosMinimalAutoEval.config.themix.targets.cursor.enable
       && !nixosMinimalAutoEval.config.themix.targets.fonts.enable
       && !nixosMinimalAutoEval.config.themix.targets.limine.enable
-    ) "cursor/fonts/limine should stay disabled when unconfigured")
+      && !nixosMinimalAutoEval.config.themix.targets.bat.enable
+      && !nixosMinimalAutoEval.config.themix.targets.foot.enable
+      && !nixosMinimalAutoEval.config.themix.targets.lazygit.enable
+      && !nixosMinimalAutoEval.config.themix.targets.starship.enable
+      && !nixosMinimalAutoEval.config.themix.targets.tmux.enable
+      && !nixosMinimalAutoEval.config.themix.targets.yazi.enable
+    ) "unconfigured cursor/fonts/services/programs should stay disabled")
+    (assertCheck "default-app-mode-is-wrapper" (
+      nixosAutoEval.config.themix.defaultAppMode == "wrapper"
+      && nixosAutoEval.config.themix.targets.ghostty.mode == "wrapper"
+    ) "non-NixOS app targets must default to wrapper mode")
+    (assertCheck "native-nixos-program-targets" (
+      nixosAutoEval.config.themix.targets.bat.mode == "nixos"
+      && nixosAutoEval.config.programs.bat.settings.theme == [ "themix" ]
+      && nixosAutoEval.config.environment.variables ? BAT_CACHE_PATH
+      && nixosAutoEval.config.themix.targets.foot.mode == "nixos"
+      && nixosAutoEval.config.programs.foot.settings.colors.background == "161616"
+      && nixosAutoEval.config.themix.targets.lazygit.mode == "nixos"
+      && nixosAutoEval.config.programs.lazygit.settings.gui.theme.defaultFgColor == [ "#f2f4f8" ]
+      && nixosAutoEval.config.themix.targets.starship.mode == "nixos"
+      && nixosAutoEval.config.programs.starship.settings.palette == "themix"
+      && nixosAutoEval.config.themix.targets.tmux.mode == "nixos"
+      && lib.hasInfix "pane-active-border-style" nixosAutoEval.config.programs.tmux.extraConfig
+      && nixosAutoEval.config.themix.targets.yazi.mode == "nixos"
+      && nixosAutoEval.config.programs.yazi.settings.theme.mgr.cwd.fg == "#33b1ff"
+    ) "native NixOS program targets did not configure programs.* cleanly")
     (assertCheck "spicetify-custom-scheme" (
       nixosAutoEval.config.programs.spicetify.colorScheme == "custom"
       && nixosAutoEval.config.programs.spicetify.customColorScheme.main == "161616"
@@ -765,6 +826,7 @@ in
       grep -q '@define-color accent #78a9ff;' ${pureTheme.targets.waybar.output.cssFile}
       grep -q 'background-color=#161616' ${pureTheme.targets.mako.output.configFile}
       grep -q '<string>#161616</string>' ${pureTheme.targets.bat.output.themeFile}
+      BAT_CACHE_PATH=${pureTheme.targets.bat.output.cacheDir} ${pkgs.bat}/bin/bat --list-themes | grep -qx 'themix'
       grep -q 'pane-active-border-style "fg=#78a9ff"' ${pureTheme.targets.tmux.output.confFile}
       grep -q 'palette = "themix"' ${pureTheme.targets.starship.output.configFile}
       grep -q 'regular0=161616' ${pureTheme.targets.foot.output.configFile}

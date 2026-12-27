@@ -1,11 +1,16 @@
 {
   modes = [
-    "hjem"
+    "nixos"
     "wrapper"
+    "hjem"
     "none"
   ];
-  defaultMode = "hjem";
-  isApp = true;
+  defaultMode = "nixos";
+  autoEnableIf = [
+    "programs"
+    "starship"
+    "enable"
+  ];
   supportsAutoInclude = true;
   autoIncludeDescription = ''
     Override `themix.hjem.autoInclude` for Starship. When true, writes
@@ -20,6 +25,7 @@
       theme,
       cfg,
       autoInclude ? false,
+      hasOption ? _: false,
       ...
     }:
     let
@@ -76,7 +82,20 @@
 
       inherit wrapperModule;
 
-      nixos = { };
+      nixos =
+        lib.optionalAttrs
+          (hasOption [
+            "programs"
+            "starship"
+          ])
+          (
+            lib.mkIf (cfg.mode == "nixos") {
+              programs.starship.settings = {
+                palette = lib.mkDefault "themix";
+                palettes.themix = lib.mapAttrs (_: lib.mkDefault) palette;
+              };
+            }
+          );
 
       hjem = lib.mkIf (cfg.mode == "hjem") {
         xdg.config.files = lib.mkMerge [
