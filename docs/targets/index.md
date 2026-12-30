@@ -45,6 +45,7 @@ Default mode order: `nixos` > `wrapper` > `hjem` (`both` for `cursor`, `gtk`, `q
 
 | Target | Themes | Modes *(default first)* | Auto-enable condition |
 | --- | --- | --- | --- |
+| [antigravity](antigravity.md) | Antigravity UI seeds and syntax theme plugin | `hjem`, `none` | opt-in |
 | [bat](bat.md) | `bat` TextMate theme and cache | `nixos`, `wrapper`, `hjem`, `none` | `programs.bat.enable` |
 | [btop](btop.md) | `btop` UI, boxes, meter/graph gradients | `wrapper`, `hjem`, `none` | always |
 | [fzf](fzf.md) | `fzf` colors via `FZF_DEFAULT_OPTS_FILE` | `nixos`, `hjem`, `none` | always |

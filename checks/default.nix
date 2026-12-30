@@ -420,6 +420,7 @@ let
     autoEnable = true;
     defaultAppMode = "hjem";
     targets = {
+      antigravity.enable = true;
       customIde.enable = true;
       bat = {
         enable = true;
@@ -595,7 +596,8 @@ let
     ) "custom mkTargetModule mockStashd did not wire service config")
     (assertCheck "mkTargetModule-optin-respects-autoEnable-false" (
       !nixosAutoEval.config.themix.targets.customIde.enable
-    ) "custom mkTargetModule with autoEnable = false must remain opt-in")
+      && !nixosAutoEval.config.themix.targets.antigravity.enable
+    ) "opt-in targets with autoEnable = false must remain opt-in")
     (assertCheck "autoEnable-explicit-optout" (
       !nixosAutoEval.config.themix.targets.mpv.enable
     ) "explicit targets.mpv.enable = false must beat autoEnable")
@@ -760,6 +762,10 @@ let
     (assertCheck "hjem-cursor-index" (
       hjemDefaultSafe.config.files ? ".icons/default/index.theme"
     ) "cursor index.theme missing in Hjem")
+    (assertCheck "hjem-antigravity-plugin" (
+      hjemDefaultSafe.config.files ? ".gemini/config/plugins/themix-carbonfox/plugin.json"
+      && hjemDefaultSafe.config.files ? ".gemini/config/plugins/themix-carbonfox/themes/carbonfox.json"
+    ) "antigravity plugin files missing in Hjem")
     (assertCheck "hjem-custom-target-module" (
       hjemDefaultSafe.config.files ? ".config/custom-ide/themix.json"
     ) "custom mkHjemTargetModule file missing in Hjem")
@@ -833,6 +839,8 @@ in
       grep -q '^background #161616$' ${pureTheme.targets.kitty.output.configFile}
       grep -q 'background = "#161616"' ${pureTheme.targets.alacritty.output.configFile}
       grep -q 'keyword = "#be95ff"' ${pureTheme.targets.helix.output.themeFile}
+      grep -q '"id": "themix-carbonfox"' ${pureTheme.targets.antigravity.output.themeFile}
+      grep -q '"primary": "#78a9ff"' ${pureTheme.targets.antigravity.output.themeFile}
 
       touch $out
     '';

@@ -1,5 +1,6 @@
 {
   alacritty = import ./alacritty.nix;
+  antigravity = import ./antigravity.nix;
   bat = import ./bat.nix;
   btop = import ./btop.nix;
   console = import ./console.nix;
