@@ -10,6 +10,6 @@ Built-in color schemes are loaded from nixpkgs packages (`base16-schemes`, `base
 - [Colors & Appearance](colors-and-themes.md) - schemes, Base16/Base24, custom colors, fonts, cursor, opacity
 - [Delivery Modes](delivery-modes.md) - NixOS, wrappers, Hjem sidecar files, pure outputs
 - [Custom Targets](custom-targets.md) - templates and `mkTargetModule`
-- [Targets Reference](targets/index.md) - all 28 built-in targets
+- [Targets Reference](targets/index.md) - all 29 built-in targets
 
 Source: [github.com/higgs-porter-bridges/themix](https://github.com/higgs-porter-bridges/themix)

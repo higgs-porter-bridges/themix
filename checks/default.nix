@@ -190,6 +190,9 @@ let
                 default = { };
               };
             };
+            programs.strata = {
+              enable = lib.mkEnableOption "strata";
+            };
             services.mockStashd = {
               enable = lib.mkEnableOption "mockStashd";
               accent = lib.mkOption {
@@ -207,6 +210,7 @@ let
               lazygit.enable = true;
               spicetify.enable = true;
               starship.enable = true;
+              strata.enable = true;
               tmux.enable = true;
               yazi.enable = true;
             };
@@ -438,6 +442,7 @@ let
         enable = true;
         mode = "hjem";
       };
+      strata.enable = true;
       tmux = {
         enable = true;
         mode = "hjem";
@@ -609,6 +614,7 @@ let
       && !nixosMinimalAutoEval.config.themix.targets.foot.enable
       && !nixosMinimalAutoEval.config.themix.targets.lazygit.enable
       && !nixosMinimalAutoEval.config.themix.targets.starship.enable
+      && !nixosMinimalAutoEval.config.themix.targets.strata.enable
       && !nixosMinimalAutoEval.config.themix.targets.tmux.enable
       && !nixosMinimalAutoEval.config.themix.targets.yazi.enable
     ) "unconfigured cursor/fonts/services/programs should stay disabled")
@@ -631,6 +637,10 @@ let
       && nixosAutoEval.config.themix.targets.yazi.mode == "nixos"
       && nixosAutoEval.config.programs.yazi.settings.theme.mgr.cwd.fg == "#33b1ff"
     ) "native NixOS program targets did not configure programs.* cleanly")
+    (assertCheck "autoEnable-strata-active" (
+      nixosAutoEval.config.themix.targets.strata.enable
+      && nixosAutoEval.config.themix.targets.strata.mode == "hjem"
+    ) "strata should auto-enable when programs.strata.enable = true")
     (assertCheck "spicetify-custom-scheme" (
       nixosAutoEval.config.programs.spicetify.colorScheme == "custom"
       && nixosAutoEval.config.programs.spicetify.customColorScheme.main == "161616"
@@ -754,6 +764,7 @@ let
       "qt6ct/colors/themix.conf"
       "rofi/themix.rasi"
       "starship/themix.toml"
+      "strata/themes/themix.toml"
       "tmux/themix.conf"
       "waybar/themix.css"
       "yazi/flavors/themix.yazi/flavor.toml"
@@ -841,6 +852,10 @@ in
       grep -q 'keyword = "#be95ff"' ${pureTheme.targets.helix.output.themeFile}
       grep -q '"id": "themix-carbonfox"' ${pureTheme.targets.antigravity.output.themeFile}
       grep -q '"primary": "#78a9ff"' ${pureTheme.targets.antigravity.output.themeFile}
+      grep -q '^name = "carbonfox (themix)"$' ${pureTheme.targets.strata.output.themeFile}
+      grep -q '^background = "#161616"$' ${pureTheme.targets.strata.output.themeFile}
+      grep -q '^accent = "#78a9ff"$' ${pureTheme.targets.strata.output.themeFile}
+      grep -q '^syntax_keyword = "#be95ff"$' ${pureTheme.targets.strata.output.themeFile}
 
       touch $out
     '';

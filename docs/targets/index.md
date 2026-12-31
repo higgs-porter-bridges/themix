@@ -61,4 +61,5 @@ Default mode order: `nixos` > `wrapper` > `hjem` (`both` for `cursor`, `gtk`, `q
 | [imv](imv.md) | `imv` background and overlay | `wrapper`, `hjem`, `none` | always |
 | [mpv](mpv.md) | `mpv` OSD colors | `wrapper`, `hjem`, `none` | always |
 | [spicetify](spicetify.md) | `spicetify-nix` custom color scheme | `nixos`, `none` | `programs.spicetify.enable` |
+| [strata](strata.md) | Strata semantic UI and code-preview theme | `hjem`, `none` | `programs.strata.enable` |
 | [zathura](zathura.md) | Zathura UI, highlights, recolor endpoints | `wrapper`, `hjem`, `none` | always |

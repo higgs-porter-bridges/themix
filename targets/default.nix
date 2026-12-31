@@ -24,6 +24,7 @@
   rofi = import ./rofi.nix;
   spicetify = import ./spicetify.nix;
   starship = import ./starship.nix;
+  strata = import ./strata.nix;
   tmux = import ./tmux.nix;
   waybar = import ./waybar.nix;
   yazi = import ./yazi.nix;
