@@ -12,5 +12,12 @@ Generates a custom Strata TOML theme mapping semantic UI colors (`background`, `
 
 ## Modes
 
-- **Hjem (`hjem`):** links `~/.config/strata/themes/themix.toml`. Select `<name> (themix)` under **Settings -> Appearance -> Your themes** (or set `theme = "themix"` in `~/.config/strata/settings.toml`). Strata watches the symlink target and reloads changes live.
-- **Output:** `config.themix.targets.strata.output.{themeData,themeFile}`.
+- **Hjem (`hjem`):** always links `~/.config/strata/themes/themix.toml` (Strata watches symlink targets and reloads changes live). With `hjem.autoInclude = true`, activates the theme automatically based on `activation`:
+  - `"settings"` *(default)*: prepends `mode = "theme"` and `theme = "themix"` to `xdg.config.files."strata/settings.toml".text` so it composes with declarative user settings.
+  - `"override-default"`: links `~/.config/strata/themes/tokyo-night.toml` to the generated theme, overriding Strata's hardcoded default theme ID while keeping `settings.toml` writable for runtime UI/shortcut toggles.
+- **Output:** `config.themix.targets.strata.output.{themeData,themeFile,settingsSnippet}`.
+
+## Options
+
+- `themix.targets.strata.activation` (default: `"settings"`): `"settings"` or `"override-default"`.
+- `themix.targets.strata.hjem.autoInclude` (default: inherits `themix.hjem.autoInclude`): toggle automatic theme activation in Hjem.

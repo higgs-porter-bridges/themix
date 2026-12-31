@@ -507,6 +507,19 @@ let
       xdg.config.files."ghostty/config".text = ''
         window-padding-x = 20
       '';
+      xdg.config.files."strata/settings.toml".text = ''
+        check_for_updates = false
+      '';
+    };
+  };
+
+  # Strata override-default activation (keeps settings.toml untouched)
+  hjemStrataOverrideDefault = mkHjemEval {
+    extraModule = {
+      themix = {
+        hjem.autoInclude = true;
+        targets.strata.activation = "override-default";
+      };
     };
   };
 
@@ -732,6 +745,8 @@ let
         "niri/config.kdl"
         "rofi/config.rasi"
         "starship.toml"
+        "strata/settings.toml"
+        "strata/themes/tokyo-night.toml"
         "tmux/tmux.conf"
         "waybar/style.css"
         "yazi/theme.toml"
@@ -789,10 +804,19 @@ let
       && hjemAutoInclude.config.xdg.config.files ? "yazi/theme.toml"
       && hjemAutoInclude.config.xdg.config.files ? "waybar/style.css"
       && hjemAutoInclude.config.xdg.config.files ? "fuzzel/fuzzel.ini"
+      &&
+        lib.hasPrefix "mode = \"theme\"\ntheme = \"themix\"\n\ncheck_for_updates = false"
+          hjemAutoInclude.config.xdg.config.files."strata/settings.toml".text
+      && !(hjemAutoInclude.config.xdg.config.files ? "strata/themes/tokyo-night.toml")
       && !(hjemAutoInclude.config.xdg.config.files ? "btop/btop.conf")
       && hjemAutoInclude.config.themix.resolved.colors.accent == "#ff007c"
       && hjemAutoInclude.config.themix.resolved.colors.background == "#161616"
     ) "hjem autoInclude + per-target override + color inheritance mismatch")
+    (assertCheck "hjem-strata-override-default" (
+      hjemStrataOverrideDefault.config.xdg.config.files ? "strata/themes/themix.toml"
+      && hjemStrataOverrideDefault.config.xdg.config.files ? "strata/themes/tokyo-night.toml"
+      && !(hjemStrataOverrideDefault.config.xdg.config.files ? "strata/settings.toml")
+    ) "strata override-default activation should link tokyo-night.toml without touching settings.toml")
     (assertCheck "hjem-wrapper-mode-skips-apps" (
       !(hjemWrapperMode.config.xdg.config.files ? "ghostty/themix.conf")
       && !(hjemWrapperMode.config.xdg.config.files ? "yazi/flavors/themix.yazi/flavor.toml")
